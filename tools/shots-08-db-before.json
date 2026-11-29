@@ -1,0 +1,9 @@
+{
+ "base": "http://127.0.0.1:5173/",
+ "out": "screenshots",
+ "shots": [
+  { "name": "08-db-before", "width": 1280, "height": 800, "hash": "#/enter", "setup": ["localStorage.clear()"] },
+  { "name": "08-db-before-mobile", "width": 390, "height": 844, "hash": "#/enter" },
+  { "name": "08-db-before-teacher", "width": 1280, "height": 800, "page": "teacher.html" }
+ ]
+}

@@ -19,6 +19,7 @@ import * as speakAct from './activities/speak.js';
 import * as write from './activities/write.js';
 import * as diagnose from './activities/diagnose.js';
 import * as remedial from './activities/remedial.js';
+import { dbReady, classExists, startAutoSync } from './db.js';
 import { beginActivity, track, todayPlan, wrongNotes, groupNotes, itemLabel, skillBars, SKILL_NAMES } from './feedback.js';
 
 const app = document.getElementById('app');
@@ -81,8 +82,9 @@ function viewEnter() {
     input.setAttribute('aria-invalid', msg ? 'true' : 'false');
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    if (submitBtn.disabled) return;
     const code = codeInput.value.trim().toUpperCase();
     const no = Number(noInput.value);
     let ok = true;
@@ -93,10 +95,25 @@ function viewEnter() {
     else if (!Number.isInteger(no) || no < 1 || no > 40) { showErr(noInput, noErr, '번호는 1부터 40 사이의 숫자예요.'); ok = false; }
     else showErr(noInput, noErr, '');
     if (!ok) { (codeErr.hidden ? noInput : codeInput).focus(); return; }
+    // DB가 연결되어 있으면 선생님이 만든 학급 코드인지 확인(서버에 못 닿으면 그냥 들어가고 기록은 기기에 보관)
+    if (dbReady()) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '학급 코드 확인 중…';
+      const exists = await classExists(code);
+      submitBtn.disabled = false;
+      submitBtn.textContent = '들어가기';
+      if (exists === false) {
+        showErr(codeInput, codeErr, '이 학급 코드는 없어요. 선생님이 알려 준 코드를 다시 확인해 주세요.');
+        codeInput.focus();
+        return;
+      }
+      if (exists === null) toast('지금은 학급 코드를 확인할 수 없어요. 기록은 기기에 보관했다가 나중에 보낼게요.', 5000);
+    }
     if (!saveStudent(code, no)) toast('이 기기에 번호를 기억하지 못했어요. 다음에 다시 적어야 해요.');
     renderWho();
     go('#/units');
   };
+  const submitBtn = h('button', { class: 'btn', type: 'submit', text: '들어가기' });
 
   mount(app, 
     h('h1', { text: '학급 코드와 번호를 적어 주세요' }),
@@ -114,7 +131,7 @@ function viewEnter() {
       h('div', { class: 'field' },
         h('label', { for: 'studentNo', text: '번호' }),
         noInput, noErr),
-      h('div', {}, h('button', { class: 'btn', type: 'submit', text: '들어가기' })),
+      h('div', {}, submitBtn),
     ),
   );
 }
@@ -417,5 +434,11 @@ async function render() {
   window.scrollTo(0, 0);
 }
 
-window.addEventListener('hashchange', render);
-render();
+// 교사 가입·로그인 메일의 링크가 첫 화면으로 돌아오면(토큰이 주소 뒤에 붙어 옴) 교사 화면으로 넘김
+if (/(^|[#&])(access_token|error_description|error_code)=/.test(location.hash)) {
+  location.replace('teacher.html' + location.hash);
+} else {
+  window.addEventListener('hashchange', render);
+  render();
+  startAutoSync();
+}

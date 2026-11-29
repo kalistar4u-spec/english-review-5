@@ -456,3 +456,78 @@ p { margin: 0 0 16px; }
   .note-btns .btn { flex: 1 1 0; }
   .hint-box { flex-direction: column; gap: 4px; }
 }
+
+/* ---------- 교사 화면 (teacher.html) ---------- */
+/* 학생 화면과 같은 색 규칙: 청록 농도 = 정답률, 황토 = 다시 볼 것. 교실 TV에 띄워도 읽히게 숫자는 굵게 */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.page-wide { max-width: 1240px; }
+.btn-row.tight { margin-top: 8px; }
+.teacher .lead { max-width: 760px; }
+select { font: inherit; min-height: 52px; padding: 6px 12px; border: 2px solid var(--gray-300); border-radius: var(--radius); background: var(--white); }
+
+.class-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; margin: 16px 0 12px; background: var(--white); border: 2px solid var(--gray-200); border-left: 8px solid var(--teal); border-radius: var(--radius); }
+.class-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.class-label { font-size: 17px; color: var(--gray-500); }
+.class-code { font-size: 40px; font-weight: 800; letter-spacing: 0.08em; color: var(--teal); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.class-name { font-size: 18px; color: var(--gray-700); }
+.class-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.class-pick { display: flex; align-items: center; gap: 8px; font-size: 17px; color: var(--gray-700); }
+.class-add { padding: 16px 20px; margin-bottom: 16px; background: var(--white); border: 2px dashed var(--gray-300); border-radius: var(--radius); }
+.class-form { display: grid; gap: 16px; max-width: 460px; }
+.dash-sum { font-size: 19px; margin: 8px 0 0; }
+.dash-tools { margin-bottom: 8px; }
+
+/* 정답률 표 */
+.hm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 15px; color: var(--gray-700); margin-bottom: 10px; }
+.hm-key { display: inline-block; min-width: 52px; padding: 3px 8px; text-align: center; border-radius: 3px; color: var(--ink); }
+.hm-key.hm-dark { color: var(--white); }
+.hm-key-low { background: var(--white); border-bottom: 4px solid var(--ochre); }
+.hm-wrap, .tbl-wrap { overflow-x: auto; background: var(--white); border: 2px solid var(--gray-200); border-radius: var(--radius); margin-bottom: 12px; }
+.hm-wrap:focus-visible, .tbl-wrap:focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
+.hm { border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 100%; }
+.hm th, .hm td { border: 1px solid var(--gray-200); text-align: center; }
+.hm thead th { background: var(--gray-100); font-size: 15px; font-weight: 700; padding: 6px 4px; color: var(--gray-700); }
+.hm .hm-unit { font-size: 17px; color: var(--ink); }
+.hm .hm-first { border-left: 3px solid var(--gray-300); }
+.hm .hm-all, .hm .hm-all-h { border-left: 3px solid var(--teal); }
+.hm-no { position: sticky; left: 0; background: var(--white); z-index: 1; padding: 0; }
+.hm-no-h { position: sticky; left: 0; z-index: 2; }
+.hm-no-btn { width: 100%; min-width: 68px; min-height: 52px; padding: 4px 10px; font: inherit; font-size: 18px; font-weight: 800; color: var(--teal); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.hm-no-btn:hover, .hm-picked .hm-no-btn { background: var(--teal-soft); }
+.hm-no-btn:focus-visible { outline: 3px solid var(--ochre); outline-offset: -3px; }
+.hm-cell { min-width: 50px; height: 52px; padding: 2px 3px; line-height: 1.1; color: var(--ink); }
+.hm-cell.hm-dark { color: var(--white); }
+.hm-cell.hm-low { box-shadow: inset 0 -4px 0 var(--ochre); }
+.hm-pct { display: block; font-size: 17px; font-weight: 800; }
+.hm-n { display: block; font-size: 12px; opacity: 0.85; }
+.hm-empty { color: var(--gray-300); background: var(--white); }
+.hm-picked th, .hm-picked td { border-top: 2px solid var(--ochre); border-bottom: 2px solid var(--ochre); }
+
+/* 일반 표 (자주 틀린 문항, 학습 기록) */
+.tbl { border-collapse: collapse; width: 100%; font-size: 17px; }
+.tbl th, .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--gray-200); text-align: left; vertical-align: top; }
+.tbl thead th { background: var(--gray-100); font-size: 15px; color: var(--gray-700); white-space: nowrap; }
+.tbl .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl td.bad { color: #8a4f12; font-weight: 700; }
+.tbl td.good { color: var(--teal); font-weight: 700; }
+.tbl-log tr.row-self td { background: var(--ochre-soft); }
+
+.student-panel { margin: 20px 0 8px; padding: 16px 20px 8px; background: var(--white); border: 2px solid var(--gray-200); border-left: 8px solid var(--ochre); border-radius: var(--radius); }
+.student-panel:focus { outline: none; }
+.student-panel .tbl-wrap { border: 0; margin: 0 -8px 8px; }
+.sp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.sp-head h2 { margin: 0; }
+.sp-skills { list-style: none; padding: 0; margin: 4px 0 12px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.sp-name { font-weight: 800; margin-right: 8px; }
+.sp-val { font-variant-numeric: tabular-nums; }
+.sp-val.low { color: #8a4f12; font-weight: 700; box-shadow: inset 0 -3px 0 var(--ochre); }
+
+@media (max-width: 640px) {
+  .class-bar { padding: 14px; }
+  .class-code { font-size: 32px; }
+  .class-tools, .class-tools .btn { width: 100%; }
+  .tbl { font-size: 16px; }
+  .tbl th, .tbl td { padding: 8px; }
+  .student-panel { padding: 14px 12px 6px; }
+}
+.tbl-log td:nth-child(-n+5), .tbl-log td:nth-child(7), .tbl-log td:nth-child(9) { white-space: nowrap; }

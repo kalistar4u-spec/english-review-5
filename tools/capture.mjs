@@ -82,7 +82,7 @@ for (const shot of scenario.shots) {
   }
   // init: 페이지 코드보다 먼저 실행할 스크립트(예: 음성 기능을 지워 오류 화면 확인)
   const added = shot.init ? await send('Page.addScriptToEvaluateOnNewDocument', { source: shot.init }) : null;
-  await send('Page.navigate', { url: scenario.base + 'index.html' + (shot.hash || '') });
+  await send('Page.navigate', { url: scenario.base + (shot.page || 'index.html') + (shot.hash || '') });
   await sleep(1200);
   await evaluate('location.reload()').catch(() => {});
   await sleep(1200);

@@ -17,7 +17,7 @@ function selfCheck(session, right, total) {
     class: 'btn btn-line rate-btn', type: 'button', 'aria-pressed': 'false',
     onclick: () => {
       for (const b of btns) b.setAttribute('aria-pressed', String(b === btn(r.key)));
-      const ok = saveReflection({ unit: session.unit, skill: session.skill, rating: r.key, score: right, total });
+      const ok = saveReflection({ unit: session.unit, skill: session.skill, stage: session.stage, rating: r.key, score: right, total });
       const pct = total ? right / total : 0;
       let text;
       if (r.key === 'know') text = pct >= 0.8 ? '좋아요. 점수도 높아요. 다른 활동이나 다음 단원도 해 보세요.' : '점수는 조금 낮아요. 아래 "다시 볼 것"을 한 번 더 읽고 보충 학습을 해 보세요.';

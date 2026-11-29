@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>교사 화면 · English Review 5</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231d5c63'/%3E%3Ctext x='16' y='23' font-size='20' font-family='sans-serif' font-weight='700' fill='%23fff' text-anchor='middle'%3E5%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="teacher">
+  <header class="topbar">
+    <a class="brand" href="teacher.html">
+      <span class="brand-name">English Review 5 · 교사</span>
+      <span class="brand-sub">학생별 학습 과정과 결과</span>
+    </a>
+    <div class="who" id="who" hidden></div>
+  </header>
+  <main id="app" class="page page-wide" aria-live="polite">
+    <p class="muted">불러오는 중…</p>
+  </main>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <noscript><p class="page notice notice-error">이 화면은 자바스크립트가 켜져 있어야 동작해요.</p></noscript>
+  <script type="module" src="js/teacher.js"></script>
+</body>
+</html>

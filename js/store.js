@@ -3,7 +3,9 @@
 // er5.attempts : [{ unit, skill, level, itemId, correct, answer, selfRating, at, classCode, studentNo, sent }]
 //   level 은 그때 학생이 고른 단계(basic 기초 / core 기본 / challenge 도전)
 // er5.stages   : { "학급코드-번호": { 단원: { stage, from: 'diagnose'|'self', score, at } } }
-//   sent=false 는 아직 서버(Supabase)로 보내지 않은 기록 (서버 연결은 다음 작업)
+//   sent=false 는 아직 서버(Supabase)로 보내지 않은 기록. js/db.js 가 보내고 true 로 바꿈(이 목록이 곧 재전송 큐)
+//   sent='bad' 는 서버가 형식 오류로 거절한 기록(다시 보내지 않음)
+//   lid 는 기기 안에서만 쓰는 기록 번호(보낸 기록 표시용)
 
 const STUDENT_KEY = 'er5.student';
 const ATTEMPTS_KEY = 'er5.attempts';
@@ -26,6 +28,10 @@ function write(key, value) {
     return false;
   }
 }
+
+const newId = () => (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+// 새 기록을 쌓았음을 알림(js/db.js 가 듣고 잠시 뒤 서버로 보냄)
+const notifySaved = () => { try { window.dispatchEvent(new Event('er5:saved')); } catch {} };
 
 export function getStudent() {
   const s = read(STUDENT_KEY, null);
@@ -52,6 +58,7 @@ export function addAttempt({ unit, skill, level, itemId, correct, answer, selfRa
   const student = getStudent();
   const list = getAttempts();
   list.push({
+    lid: newId(),
     unit,
     skill,
     level,
@@ -64,7 +71,9 @@ export function addAttempt({ unit, skill, level, itemId, correct, answer, selfRa
     studentNo: student ? student.studentNo : null,
     sent: false,
   });
-  return write(ATTEMPTS_KEY, list);
+  const ok = write(ATTEMPTS_KEY, list);
+  if (ok) notifySaved();
+  return ok;
 }
 
 export function summarize(list) {
@@ -107,11 +116,42 @@ export function getReflections(student = getStudent()) {
   return list.filter((r) => r.classCode === student.classCode && r.studentNo === student.studentNo);
 }
 
-export function saveReflection({ unit, skill, rating, score, total }) {
+export function saveReflection({ unit, skill, stage, rating, score, total }) {
   const student = getStudent();
   if (!student) return false;
   const list = read(REFLECT_KEY, []);
   const all = Array.isArray(list) ? list : [];
-  all.push({ classCode: student.classCode, studentNo: student.studentNo, unit, skill, rating, score, total, at: new Date().toISOString(), sent: false });
-  return write(REFLECT_KEY, all);
+  all.push({ lid: newId(), classCode: student.classCode, studentNo: student.studentNo, unit, skill, stage: stage || null, rating, score, total, at: new Date().toISOString(), sent: false });
+  const ok = write(REFLECT_KEY, all);
+  if (ok) notifySaved();
+  return ok;
+}
+
+/* ---------- 서버로 보낼 기록(재전송 큐) ---------- */
+// 예전 기록에는 lid 가 없어서 시각·문항으로 구분
+export const recKey = (kind, r) => r.lid || `${kind}|${r.at}|${r.itemId || ''}|${r.unit}|${r.skill}`;
+
+// 아직 안 보낸 기록 전부(이 기기의 모든 번호). [{ kind: 'attempt'|'reflection', rec }]
+export function unsentRecords() {
+  const out = [];
+  for (const a of getAttempts()) if (a && a.sent === false) out.push({ kind: 'attempt', rec: a });
+  const refl = read(REFLECT_KEY, []);
+  if (Array.isArray(refl)) for (const r of refl) if (r && r.sent === false) out.push({ kind: 'reflection', rec: r });
+  return out;
+}
+
+// keys(Set of recKey) 에 든 기록의 sent 를 status(true 또는 'bad')로 바꿈
+export function markSent(keys, status = true) {
+  if (!keys.size) return true;
+  let ok = true;
+  for (const [storeKey, kind] of [[ATTEMPTS_KEY, 'attempt'], [REFLECT_KEY, 'reflection']]) {
+    const list = read(storeKey, []);
+    if (!Array.isArray(list)) continue;
+    let changed = false;
+    for (const r of list) {
+      if (r && r.sent === false && keys.has(recKey(kind, r))) { r.sent = status; changed = true; }
+    }
+    if (changed) ok = write(storeKey, list) && ok;
+  }
+  return ok;
 }
