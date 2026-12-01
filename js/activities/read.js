@@ -229,7 +229,7 @@ export function run(root, { unit, units, record, onBack }) {
       const all = right === list.length;
       mount(feedback, h('div', { class: `feedback${all ? '' : ' wrong'}` },
         h('strong', { text: all ? '모두 맞았어요.' : `${list.length}개 중 ${right}개 맞았어요.` }),
-        all ? null : h('span', { text: '황토색으로 표시된 곳을 다시 읽어 보세요.' })));
+        all ? null : h('span', { text: '"△ 다시" 표시가 붙은 곳을 다시 읽어 보세요.' })));
       nextBtn.hidden = false;
       nextBtn.focus();
     };

@@ -204,6 +204,7 @@ function todayBox(mine, units) {
 
   return h('section', { class: 'today' },
     h('h1', { text: '오늘 할 일' }),
+    h('p', { class: 'today-lead', text: '1번부터 차례로 해 보세요. 버튼을 누르면 바로 시작해요.' }),
     h('ol', { class: 'todo' }, todo.map((t, i) => h('li', { class: t.warn ? 'warn' : '' },
       h('span', { class: 'todo-n', text: String(i + 1) }),
       h('div', { class: 'todo-body' },

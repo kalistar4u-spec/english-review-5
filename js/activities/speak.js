@@ -167,7 +167,7 @@ export function run(root, ctx) {
       const pass = r.ratio >= (stage === 'basic' ? 0.7 : 0.8);
       mount(feedback,
         h('div', { class: `feedback${pass ? '' : ' wrong'}` },
-          h('strong', { text: all ? '정확하게 말했어요.' : pass ? `잘했어요. ${r.total}단어 중 ${r.right}단어가 잘 들렸어요.` : `${r.total}단어 중 ${r.right}단어가 들렸어요. 황토색 단어를 듣고 다시 말해 보세요.` }),
+          h('strong', { text: all ? '정확하게 말했어요.' : pass ? `잘했어요. ${r.total}단어 중 ${r.right}단어가 잘 들렸어요.` : `${r.total}단어 중 ${r.right}단어가 들렸어요. 물결 밑줄이 있는 황토색 단어를 듣고 다시 말해 보세요.` }),
           h('span', { class: 'heard' }, '들린 말: ', h('span', { class: 'en', lang: 'en', text: r.heard || '(없음)' })),
           h('span', { class: 'legend' }, h('span', { class: 'w ok', text: '청록' }), ' 잘 들린 단어 · ', h('span', { class: 'w miss', text: '황토' }), ' 다시 말해 볼 단어')));
       if (!pass && speakable) speak(item.en, { slow: true });
