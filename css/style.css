@@ -509,6 +509,34 @@ p { margin: 0 0 16px; }
   .hint-box { flex-direction: column; gap: 4px; }
 }
 
+
+/* ---------- 단원별 배경색 (12/1, 사용자 요청) ----------
+   단원마다 서로 다른 옅은 배경(--unit-bg)과 진한 단원 색(--unit-line: 번호·머리띠 선)을 정함.
+   상징색(청록=할 일·정답, 황토=다시 볼 것)과 헷갈리지 않게 초록·분홍·파랑·보라·노랑 계열로 고름.
+   모든 단원 배경 위에서 본문 글자 12:1 이상, 보조 회색·청록·황토 글자 4.5:1 이상, 단원 색 위 흰 글자 6:1 이상 */
+[data-unit="7"]  { --unit-bg: #e6f1e4; --unit-line: #2f6b3a; }  /* 7단원 수박 축제: 초록 */
+[data-unit="8"]  { --unit-bg: #f8e6ea; --unit-line: #8f3a52; }  /* 8단원 음식 주문: 분홍 */
+[data-unit="9"]  { --unit-bg: #e3ecf7; --unit-line: #2f5a8f; }  /* 9단원 물건 가격: 파랑 */
+[data-unit="10"] { --unit-bg: #ece8f5; --unit-line: #5b4a8f; }  /* 10단원 하루 일과: 보라 */
+[data-unit="11"] { --unit-bg: #f2f1cf; --unit-line: #5c5814; }  /* 11단원 좋아하는 과목: 노랑 */
+/* 단원 안 화면: 바탕 전체를 단원 색으로, 머리띠 아래 선도 단원 색 */
+body[data-unit] { background: var(--unit-bg); }
+body[data-unit] .topbar { border-bottom: 6px solid var(--unit-line); }
+.unit-badge { display: inline-block; margin-right: 10px; padding: 2px 12px; border-radius: 4px; background: var(--unit-line); color: var(--white); font-size: 18px; font-weight: 800; vertical-align: 4px; }
+/* 활동 화면 진행 글자 앞에 단원 표시(색만으로 단원을 구분하지 않게) */
+body[data-unit] .progress-text::before { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 4px; background: var(--unit-line); color: var(--white); font-weight: 800; }
+body[data-unit="7"] .progress-text::before { content: "7단원"; }
+body[data-unit="8"] .progress-text::before { content: "8단원"; }
+body[data-unit="9"] .progress-text::before { content: "9단원"; }
+body[data-unit="10"] .progress-text::before { content: "10단원"; }
+body[data-unit="11"] .progress-text::before { content: "11단원"; }
+/* 단원 목록·오답 노트: 줄마다 그 단원 색 */
+.rows li[data-unit] { background: var(--unit-bg); border-left: 8px solid var(--unit-line); }
+.rows li[data-unit] .row-num { color: var(--unit-line); }
+.rows li[data-unit] .row-link:hover { background: rgba(255,255,255,.55); }
+.note-unit[data-unit] { padding: 4px 16px 8px; margin-bottom: 16px; background: var(--unit-bg); border-left: 8px solid var(--unit-line); border-radius: 0 var(--radius) var(--radius) 0; }
+.note-unit[data-unit] h2 { color: var(--unit-line); }
+
 /* ---------- 교사 화면 (teacher.html) ---------- */
 /* 학생 화면과 같은 색 규칙: 청록 농도 = 정답률, 황토 = 다시 볼 것. 교실 TV에 띄워도 읽히게 숫자는 굵게 */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -146,7 +146,7 @@ function viewUnits(units) {
     h('ul', { class: 'rows' },
       units.map((u) => {
         const s = summarize(mine.filter((a) => a.unit === u.unit));
-        return h('li', {},
+        return h('li', { 'data-unit': String(u.unit) },
           h('a', { class: 'row-link', href: `#/unit/${u.unit}` },
             h('span', { class: 'row-num', text: String(u.unit) }),
             h('span', {},
@@ -250,7 +250,7 @@ function viewNotes(units) {
     h('p', { class: 'note-sum' }, h('strong', { text: `다시 풀 문제 ${notes.length}개` }), fixed ? ` · 고친 문제 ${fixed}개` : ''),
     [...byUnit].map(([unitNo, gs]) => {
       const u = findUnit(units, unitNo);
-      return h('section', { class: 'note-unit' },
+      return h('section', { class: 'note-unit', 'data-unit': String(unitNo) },
         h('h2', {}, `${unitNo}단원 `, h('span', { class: 'en muted', lang: 'en', text: u?.title || '' })),
         gs.map((g) => h('div', { class: 'note-group' },
           h('div', { class: 'note-head' },
@@ -299,7 +299,7 @@ function viewUnit(unit) {
   const keys = (unit.functions || []).filter((f) => f.q || (f.a && f.a.length));
   mount(app, 
     h('a', { class: 'back', href: '#/units' }, h('span', { class: 'arrow', 'aria-hidden': 'true', text: '←' }), '단원 목록으로'),
-    h('h1', {}, `${unit.unit}단원 `, h('span', { class: 'en', lang: 'en', text: unit.title })),
+    h('h1', {}, h('span', { class: 'unit-badge', text: `${unit.unit}단원` }), h('span', { class: 'en', lang: 'en', text: unit.title })),
     h('p', { class: 'lead', text: unit.topic }),
     keys.length
       ? [
@@ -408,7 +408,7 @@ async function render() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const student = getStudent();
 
-  if (parts[0] === 'enter' || !student) { viewEnter(); return; }
+  if (parts[0] === 'enter' || !student) { delete document.body.dataset.unit; viewEnter(); return; }
 
   let units;
   try {
@@ -417,6 +417,11 @@ async function render() {
     viewError(err);
     return;
   }
+
+  // 단원 색 (12/1): 단원 화면·활동·보충 학습이면 body에 단원 번호를 달아 그 단원 배경색을 씀
+  const unitNo = parts[0] === 'unit' ? parts[1] : parts[0] === 'fix' ? parts[2] : null;
+  if (unitNo && findUnit(units, unitNo)) document.body.dataset.unit = String(findUnit(units, unitNo).unit);
+  else delete document.body.dataset.unit;
 
   if (parts[0] === 'notes') {
     viewNotes(units);
