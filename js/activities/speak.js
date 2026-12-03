@@ -7,7 +7,7 @@ import { slug } from '../data.js';
 import { wordPool, sentencePool, sentencesAtLeast, questionPool, stageName } from '../level.js';
 import { bestOf } from '../compare.js';
 import { canSpeak, canRecognize, canRecord, speak, stopSpeaking, playRecording } from '../speech.js';
-import { h, mount, shuffle, sample, progress } from '../ui.js';
+import { h, mount, shuffle, sample, progress, stateBox } from '../ui.js';
 import { renderResult } from './result.js';
 
 const MODE_KEY = 'er5.speakMode'; // 'record' 이면 음성 인식 대신 녹음 방식
@@ -306,7 +306,9 @@ export function run(root, ctx) {
             onclick: () => { saveMode(null); mode = 'recognize'; paintArea(); mount(feedback); } }) : null);
       } else {
         mount(area,
-          h('div', { class: 'notice notice-warn' }, h('p', { text: '이 기기에서는 녹음이나 음성 인식을 쓸 수 없어요. 원어민 소리를 듣고 소리 내어 따라 말한 뒤 스스로 평가해요.' })),
+          stateBox({ tone: 'warn', title: '마이크 없이 말하기를 해요',
+            text: '이 기기에서는 녹음과 음성 인식을 쓸 수 없어요. 그래도 말하기 연습은 그대로 할 수 있어요.',
+            steps: ['위의 "▶ 듣기"를 누르고 잘 들어요.', '소리 내어 두 번 따라 말해요.', '아래에서 원어민 소리와 비교해 스스로 평가를 골라요.'] }),
           rateRow());
       }
     };
@@ -325,7 +327,7 @@ export function run(root, ctx) {
             h('button', { class: 'btn btn-line', type: 'button', text: '▶ 듣기', onclick: () => speak(item.en) }),
             stage !== 'challenge' ? h('button', { class: 'btn btn-line', type: 'button', text: '천천히 듣기', onclick: () => speak(item.en, { slow: true }) }) : null,
             revealBtn)
-        : h('div', { class: 'notice notice-error' }, h('p', { text: '이 브라우저에서는 영어 소리를 낼 수 없어요. 글자를 보고 소리 내어 읽어 보세요.' })),
+        : stateBox({ tone: 'warn', title: '글자를 보고 소리 내어 읽어요', text: '이 브라우저에서는 영어 소리가 나오지 않아요. 웨일이나 크롬에서 열면 원어민 소리를 들을 수 있어요.' }),
       area,
       feedback,
       h('div', { class: 'btn-row' }, nextBtn, skipBtn),

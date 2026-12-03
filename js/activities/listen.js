@@ -2,7 +2,7 @@
 // 1) 단어·어구를 듣고 뜻 고르기  2) 질문을 듣고 알맞은 대답 고르기
 import { vocab, qaPairs, kindOf, slug, pickDistinct } from '../data.js';
 import { canSpeak, hasEnglishVoice, speak, stopSpeaking, voiceInfo } from '../speech.js';
-import { h, mount, shuffle, sample, progress } from '../ui.js';
+import { h, mount, shuffle, sample, progress, stateBox } from '../ui.js';
 import { renderResult } from './result.js';
 
 const MEANING_COUNT = 5;
@@ -123,10 +123,9 @@ export async function run(root, { unit, units, record, onBack }) {
       h('p', { class: 'ask', text: isMeaning ? '잘 듣고 알맞은 뜻을 고르세요.' : '질문을 듣고 알맞은 대답을 고르세요.' }),
       speakable
         ? null
-        : h('div', { class: 'notice notice-error' },
-            h('p', { text: '이 브라우저에서는 영어 소리를 낼 수 없어요. 오늘은 글자를 보고 풀어 보세요. 웨일이나 크롬 브라우저에서 열면 소리를 들을 수 있어요.' })),
+        : stateBox({ tone: 'warn', title: '오늘은 글자를 보고 풀어요', text: '이 브라우저에서는 영어 소리가 나오지 않아요. 웨일이나 크롬에서 열면 원어민 소리를 들을 수 있어요.' }),
       speakable && !voiceOk
-        ? h('div', { class: 'notice notice-warn' }, h('p', { text: '영어 목소리를 찾지 못해 기본 목소리로 읽어요. 발음이 어색할 수 있어요.' }))
+        ? stateBox({ tone: 'warn', title: '기본 목소리로 읽어요', text: '영어 목소리를 찾지 못했어요. 발음이 어색하면 "천천히 듣기"로 한 번 더 들어 보세요.' })
         : null,
       speakable
         ? h('div', { class: 'play-row' },

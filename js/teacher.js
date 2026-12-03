@@ -6,7 +6,7 @@
 import { dbReady, getClient } from './db.js';
 import { loadUnits } from './data.js';
 import { resolveItem, itemLabel, SKILL_ORDER, SKILL_NAMES } from './feedback.js';
-import { h, mount, toast } from './ui.js';
+import { h, mount, toast, stateBox } from './ui.js';
 
 const app = document.getElementById('app');
 const who = document.getElementById('who');
@@ -19,7 +19,7 @@ const STUDENT_URL = new URL('./', location.href).href;
 let db = null;
 let user = null;
 let units = [];
-const state = { classes: [], code: null, rows: [], student: null, loadedAt: null };
+const state = { classes: [], code: null, rows: [], student: null, loadedAt: null, sort: 'no' }; // sort: 'no'(번호순) | 'low'(전체 정답률 낮은 순)
 
 const remember = (code) => { try { code ? localStorage.setItem(LAST_CLASS, code) : localStorage.removeItem(LAST_CLASS); } catch {} };
 const recalled = () => { try { return localStorage.getItem(LAST_CLASS); } catch { return null; } };
@@ -259,16 +259,48 @@ function stat(list) {
 // 정답률 → 청록 농도(진할수록 높음). 글자는 진한 칸에서 흰색
 function cell(s, label) {
   if (!s.total) return h('td', { class: 'hm-cell hm-empty', title: `${label}: 기록 없음` }, h('span', { 'aria-label': '기록 없음', text: '·' }));
+  // 12/3: 50% 미만은 청록 농도 대신 황토 바탕 + △ 표시로 따로 눈에 띄게(색만으로 구분하지 않게 글자도 붙임)
+  if (s.pct < 50) {
+    return h('td', { class: 'hm-cell hm-low', title: `${label}: ${s.total}문제 중 ${s.right}개 맞힘 (${s.pct}%, 50% 미만)` },
+      h('span', { class: 'hm-pct' }, h('span', { class: 'hm-tri', 'aria-hidden': 'true', text: '△' }), h('span', { class: 'sr-only', text: '50% 미만 ' }), `${s.pct}`),
+      h('span', { class: 'hm-n', text: `${s.right}/${s.total}` }));
+  }
   const a = 0.1 + 0.85 * (s.pct / 100);
   return h('td', {
-    class: 'hm-cell' + (a > 0.55 ? ' hm-dark' : '') + (s.pct < 50 ? ' hm-low' : ''),
+    class: 'hm-cell' + (a > 0.55 ? ' hm-dark' : ''),
     style: `background: rgba(29, 92, 99, ${a.toFixed(2)})`,
     title: `${label}: ${s.total}문제 중 ${s.right}개 맞힘 (${s.pct}%)`,
   }, h('span', { class: 'hm-pct', text: `${s.pct}` }), h('span', { class: 'hm-n', text: `${s.right}/${s.total}` }));
 }
 
+// 학생 번호 정렬: 기본은 번호순(1, 2, … 10 — 글자 순 1, 10, 2가 아님). '낮은 순'이면 전체 정답률이 낮은 학생부터, 같으면 번호순
+function sortedStudents(rows) {
+  const nos = [...new Set(rows.map((r) => Number(r.student_no)))].sort((a, b) => a - b);
+  if (state.sort !== 'low') return nos;
+  const pct = new Map(nos.map((no) => [no, stat(rows.filter((r) => r.student_no === no)).pct]));
+  return [...nos].sort((a, b) => (pct.get(a) ?? 101) - (pct.get(b) ?? 101) || a - b);
+}
+
+function sortTools() {
+  const b = (key, text) => h('button', { class: 'btn btn-line sort-btn', type: 'button', 'aria-pressed': String(state.sort === key),
+    onclick: () => { state.sort = key; renderDashboard(); document.querySelector(`.sort-btn[data-k="${key}"]`)?.focus(); }, 'data-k': key, text });
+  return h('div', { class: 'sort-row', role: 'group', 'aria-label': '학생 줄 순서' },
+    h('span', { class: 'sort-label', text: '줄 순서' }), b('no', '번호순'), b('low', '전체 정답률 낮은 순'));
+}
+
+// 전체 정답률 50% 미만 학생을 한 줄로(번호순)
+function needHelp(rows) {
+  const nos = [...new Set(rows.map((r) => Number(r.student_no)))].sort((a, b) => a - b);
+  const low = nos.map((no) => ({ no, s: stat(rows.filter((r) => r.student_no === no)) })).filter((x) => x.s.pct != null && x.s.pct < 50);
+  if (!low.length) return h('p', { class: 'need-help ok', text: '전체 정답률이 50%보다 낮은 학생이 없어요.' });
+  return h('p', { class: 'need-help' },
+    h('span', { class: 'hm-tri', 'aria-hidden': 'true', text: '△' }),
+    h('strong', { text: '먼저 살펴볼 학생(전체 50% 미만): ' }),
+    low.flatMap((x, i) => [i ? ', ' : '', h('button', { class: 'link-btn need-btn', type: 'button', onclick: () => pickStudent(x.no), text: `${x.no}번 ${x.s.pct}%` })]));
+}
+
 function heatmap(rows) {
-  const students = [...new Set(rows.map((r) => r.student_no))].sort((a, b) => a - b);
+  const students = sortedStudents(rows);
   const unitsSeen = UNITS;
   const by = new Map();
   for (const r of rows) {
@@ -277,9 +309,9 @@ function heatmap(rows) {
     by.get(k).push(r);
   }
   const head1 = h('tr', {},
-    h('th', { rowspan: '2', scope: 'col', class: 'hm-no-h', text: '번호' }),
+    h('th', { rowspan: '2', scope: 'col', class: 'hm-no-h', 'aria-sort': state.sort === 'no' ? 'ascending' : 'none', text: state.sort === 'no' ? '번호 ▲' : '번호' }),
     unitsSeen.map((u) => h('th', { colspan: String(SKILL_ORDER.length), scope: 'colgroup', class: 'hm-unit', text: `${u}단원` })),
-    h('th', { rowspan: '2', scope: 'col', class: 'hm-unit hm-all-h', text: '전체' }));
+    h('th', { rowspan: '2', scope: 'col', class: 'hm-unit hm-all-h', 'aria-sort': state.sort === 'low' ? 'ascending' : 'none', text: state.sort === 'low' ? '전체 ▲' : '전체' }));
   const head2 = h('tr', {}, unitsSeen.flatMap((u) => SKILL_ORDER.map((k, i) => h('th', { scope: 'col', class: 'hm-skill' + (i === 0 ? ' hm-first' : ''), text: SKILL_NAMES[k] }))));
   const body = students.map((no) => {
     const mine = rows.filter((r) => r.student_no === no);
@@ -299,14 +331,33 @@ function heatmap(rows) {
       h('thead', {}, head1, head2), h('tbody', {}, body)));
 }
 
+// 휴대폰(좁은 화면) 전용: 표 대신 학생마다 한 줄씩 세로로. 영역별 전체 정답률 + 전체
+function studentList(rows, students) {
+  return h('ul', { class: 'hm-list', 'aria-label': '학생 번호별 영역 정답률 (모든 단원)' }, students.map((no) => {
+    const mine = rows.filter((r) => r.student_no === no);
+    const all = stat(mine);
+    return h('li', { class: state.student === no ? 'hm-picked' : '' },
+      h('button', { class: 'hm-list-btn', type: 'button', 'aria-pressed': String(state.student === no), onclick: () => pickStudent(no) },
+        h('span', { class: 'hm-list-no', text: `${no}번` }),
+        h('span', { class: 'hm-list-all' + (all.pct != null && all.pct < 50 ? ' low' : ''), text: all.total ? `전체 ${all.pct}%` : '기록 없음' })),
+      h('span', { class: 'hm-list-skills' }, SKILL_ORDER.map((k) => {
+        const st = stat(mine.filter((r) => r.skill === k));
+        const low = st.pct != null && st.pct < 50;
+        return h('span', { class: 'hm-list-s' + (st.total ? (low ? ' low' : '') : ' none') },
+          h('span', { class: 'n', text: SKILL_NAMES[k] }),
+          h('span', { class: 'v', text: st.total ? `${low ? '△ ' : ''}${st.pct}%` : '—' }));
+      })));
+  }));
+}
+
 function legend() {
   return h('div', { class: 'hm-legend', 'aria-hidden': 'true' },
     h('span', { text: '정답률' }),
     [0, 25, 50, 75, 100].map((p) => {
       const a = 0.1 + 0.85 * (p / 100);
       return h('span', { class: 'hm-key' + (a > 0.55 ? ' hm-dark' : ''), style: `background: rgba(29, 92, 99, ${a.toFixed(2)})`, text: `${p}%` });
-    }),
-    h('span', { class: 'hm-key hm-key-low', text: '50% 미만은 황토 밑줄' }),
+    }).slice(2),
+    h('span', { class: 'hm-key hm-key-low', text: '△ 50% 미만은 황토' }),
     h('span', { class: 'hm-key hm-empty', text: '· 기록 없음' }));
 }
 
@@ -331,18 +382,18 @@ function wrongRanking(rows) {
   if (!list.length) {
     return h('div', { class: 'notice' }, h('p', { text: '아직 틀린 문항이 없어요.' }));
   }
-  return h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+  return h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl tbl-stack' },
     h('thead', {}, h('tr', {},
       ['순위', '문항', '단원·영역', '틀림/푼 횟수', '틀린 학생', '자주 나온 오답'].map((t) => h('th', { scope: 'col', text: t })))),
     h('tbody', {}, list.map((g, i) => {
       const top = [...g.answers].sort((a, b) => b[1] - a[1])[0];
       return h('tr', {},
-        h('td', { class: 'num', text: String(i + 1) }),
-        h('td', { class: 'en', lang: 'en', text: itemText(g.sample) }),
-        h('td', { text: `${g.unit}단원 ${SKILL_NAMES[g.skill]}` }),
-        h('td', { class: 'num' }, h('strong', { text: String(g.wrong) }), ` / ${g.total}`),
-        h('td', { text: [...g.students].sort((a, b) => a - b).map((n) => `${n}번`).join(', ') }),
-        h('td', { class: 'en', lang: 'en', text: top ? `${top[0]}${top[1] > 1 ? ` (${top[1]}번)` : ''}` : '—' }));
+        h('td', { class: 'num', 'data-label': '순위', text: String(i + 1) }),
+        h('td', { class: 'en', lang: 'en', 'data-label': '문항', text: itemText(g.sample) }),
+        h('td', { 'data-label': '단원·영역', text: `${g.unit}단원 ${SKILL_NAMES[g.skill]}` }),
+        h('td', { class: 'num', 'data-label': '틀림/푼 횟수' }, h('strong', { text: String(g.wrong) }), ` / ${g.total}`),
+        h('td', { 'data-label': '틀린 학생', text: [...g.students].sort((a, b) => a - b).map((n) => `${n}번`).join(', ') }),
+        h('td', { class: 'en', lang: 'en', 'data-label': '자주 나온 오답', text: top ? `${top[0]}${top[1] > 1 ? ` (${top[1]}번)` : ''}` : '—' }));
     }))));
 }
 
@@ -360,21 +411,21 @@ function studentPanel(no) {
     h('ul', { class: 'sp-skills' }, bySkill.map(({ k, s }) => h('li', {},
       h('span', { class: 'sp-name', text: SKILL_NAMES[k] }),
       h('span', { class: 'sp-val' + (s.pct != null && s.pct < 50 ? ' low' : ''), text: s.total ? `${s.pct}% (${s.right}/${s.total})` : '기록 없음' })))),
-    h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl tbl-log' },
+    h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl tbl-log tbl-stack' },
       h('thead', {}, h('tr', {}, ['날짜', '시간', '단원', '영역', '단계', '문항', '결과', '학생 답', '스스로 평가'].map((t) => h('th', { scope: 'col', text: t })))),
       h('tbody', {}, mine.slice(0, LIMIT).map((r) => {
         const d = dateParts(r.created_at);
         const self = kindOf(r) === 'self';
         return h('tr', { class: self ? 'row-self' : '' },
-          h('td', { class: 'num', text: d.date }),
-          h('td', { class: 'num', text: d.time }),
-          h('td', { class: 'num', text: `${r.unit}` }),
-          h('td', { text: skillText(r) }),
-          h('td', { text: stageText(r) }),
-          h('td', { class: self ? '' : 'en', lang: self ? null : 'en', text: itemText(r) }),
-          h('td', { class: r.correct === false ? 'bad' : r.correct === true ? 'good' : '', text: resultText(r) }),
-          h('td', { class: 'en', lang: 'en', text: self ? '' : (r.answer || '') }),
-          h('td', { text: RATE_NAMES[r.self_rating] || '' }));
+          h('td', { class: 'num', 'data-label': '날짜', text: d.date }),
+          h('td', { class: 'num', 'data-label': '시간', text: d.time }),
+          h('td', { class: 'num', 'data-label': '단원', text: `${r.unit}` }),
+          h('td', { 'data-label': '영역', text: skillText(r) }),
+          h('td', { 'data-label': '단계', text: stageText(r) }),
+          h('td', { class: self ? '' : 'en', lang: self ? null : 'en', 'data-label': '문항', text: itemText(r) }),
+          h('td', { class: r.correct === false ? 'bad' : r.correct === true ? 'good' : '', 'data-label': '결과', text: (r.correct === false ? '△ ' : r.correct === true ? '○ ' : '') + resultText(r) }),
+          h('td', { class: 'en' + (self || !r.answer ? ' blank-cell' : ''), lang: 'en', 'data-label': '학생 답', text: self ? '' : (r.answer || '') }),
+          h('td', { class: r.self_rating ? '' : 'blank-cell', 'data-label': '스스로 평가', text: RATE_NAMES[r.self_rating] || '' }));
       })))),
     mine.length > LIMIT ? h('p', { class: 'muted small', text: `최근 ${LIMIT}개만 보여요. 전체는 CSV로 내려받아 보세요.` }) : null);
 }
@@ -440,9 +491,18 @@ function renderDashboard() {
     h('button', { class: 'btn btn-line', type: 'button', text: 'CSV 내려받기', disabled: !rows.length, onclick: downloadCsv }));
   if (!rows.length) {
     mount(app, head,
-      h('div', { class: 'notice' },
-        h('p', {}, h('strong', { text: '아직 학생 기록이 없어요.' })),
-        h('p', {}, '학생이 ', h('a', { href: STUDENT_URL, text: '학생 화면' }), `에 들어가 학급 코드 ${state.code}와 번호를 적고 문제를 풀면 여기에 기록이 나타나요.`)),
+      stateBox({
+        title: '학생에게 주소와 학급 코드를 알려 주세요',
+        text: '아직 이 학급의 학생 기록이 없어요. 학생이 문제를 풀면 1~2초 뒤 서버에 저장되고, "다시 불러오기"를 누르면 여기에 나타나요.',
+        steps: [
+          h('span', {}, '학생 화면 주소: ', h('a', { href: STUDENT_URL, text: STUDENT_URL })),
+          h('span', {}, '학급 코드 ', h('strong', { class: 'en', text: state.code }), '와 자기 번호(1~40)를 적고 들어가요.'),
+          '학생이 몇 문제 푼 뒤 아래 "다시 불러오기"를 눌러요.',
+        ],
+        actions: [h('button', { class: 'btn btn-line', type: 'button', text: '주소와 학급 코드 복사',
+          onclick: async () => { try { await navigator.clipboard.writeText(`${STUDENT_URL}
+학급 코드: ${state.code}`); toast('복사했어요. 학급 게시판이나 칠판에 붙여 넣으세요.', 3000); } catch { toast('복사하지 못했어요. 주소를 직접 적어 주세요.'); } } })],
+      }),
       tools);
     return;
   }
@@ -452,8 +512,12 @@ function renderDashboard() {
       h('strong', { text: `학생 ${students.size}명` }), ` · 기록 ${rows.length}개 · 마지막 기록 ${d.date} ${d.time}`),
     tools,
     h('h2', { text: '번호 × 단원 × 영역 정답률' }),
-    h('p', { class: 'muted small', text: '칸의 큰 숫자는 정답률(%), 작은 숫자는 맞힌 수/푼 수예요. 진단·보충 학습 문제는 넣지 않았어요(학생 화면과 같은 기준). 번호를 누르면 그 학생의 학습 기록이 아래에 열려요.' }),
+    h('p', { class: 'muted small', text: '칸의 큰 숫자는 정답률(%), 작은 숫자는 맞힌 수/푼 수예요. 진단·보충 학습 문제는 넣지 않았어요(학생 화면과 같은 기준). 번호를 누르면 그 학생의 학습 기록이 아래에 열려요. 표를 내려도 머리글(단원·영역)과 번호 칸은 그대로 보여요.' }),
     legend(),
+    needHelp(rows),
+    sortTools(),
+    studentList(rows, sortedStudents(rows)),
+    h('p', { class: 'muted small hm-mobile-note', text: '단원별 자세한 표는 아래에서 옆으로 밀어 보세요.' }),
     heatmap(rows),
     state.student != null ? studentPanel(state.student) : null,
     h('h2', { text: '자주 틀린 문항 (상위 10개)' }),
@@ -471,8 +535,9 @@ async function openClass(code) {
   } catch (err) {
     console.warn(err);
     mount(app, h('h1', { text: '학생별 학습 결과' }), classBar(),
-      h('div', { class: 'notice notice-error' }, h('p', { text: loadMessage(err) })),
-      h('button', { class: 'btn', type: 'button', text: '다시 불러오기', onclick: () => openClass(code) }));
+      stateBox({ tone: 'warn', role: 'alert', title: '기록을 다시 불러와 주세요', text: loadMessage(err),
+        steps: ['인터넷 연결을 확인해요.', '"다시 불러오기"를 눌러요. 학생 기록은 학생 기기와 서버에 그대로 있어요.'],
+        actions: [h('button', { class: 'btn', type: 'button', text: '다시 불러오기', onclick: () => openClass(code) })] }));
   }
 }
 

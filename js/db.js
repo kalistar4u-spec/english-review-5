@@ -91,7 +91,10 @@ export async function sync({ quiet = false } = {}) {
   if (!dbReady()) return { skipped: true };
   if (running) { again = true; return running; }
   running = doSync().then((res) => {
-    if (res.failed && !quiet && !warned) { warned = true; toast(FAIL_TEXT, 5000); }
+    // 12/3: 알림 띠(toast) 대신 화면 위 "저장 상태" 줄이 이 소식을 받아 할 일을 보여 줌(js/app.js netBar)
+    const left = unsentRecords().filter(({ rec }) => rec.classCode && rec.studentNo).length;
+    window.dispatchEvent(new CustomEvent('er5:sync', { detail: { ...res, left, quiet } }));
+    if (res.failed && !quiet && !warned) { warned = true; if (!document.getElementById('net')) toast(FAIL_TEXT, 5000); }
     if (!res.failed) warned = false;
     return res;
   }).finally(() => {

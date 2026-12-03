@@ -53,3 +53,14 @@ export function progress(current, total, label) {
       h('span', { style: `width:${pct}%` })),
   ];
 }
+
+// 빈 화면·오류 안내 상자 (12/3): "무슨 일인지" 한 줄보다 "지금 할 일"이 먼저 보이게
+//   title: 굵은 제목(할 일 중심), text: 한 줄 이유, steps: 차례대로 할 일, actions: 버튼들
+//   tone: 'info'(청록 띠) | 'warn'(황토 띠)
+export function stateBox({ tone = 'info', title, text, steps, actions, role } = {}) {
+  return h('div', { class: 'notice state-box' + (tone === 'warn' ? ' notice-warn' : ''), role: role || null },
+    title ? h('p', { class: 'state-title' }, h('strong', { text: title })) : null,
+    text ? h('p', { text }) : null,
+    steps?.length ? h('ol', { class: 'state-steps' }, steps.map((s) => h('li', {}, s))) : null,
+    actions?.length ? h('div', { class: 'btn-row state-actions' }, actions) : null);
+}

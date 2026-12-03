@@ -7,6 +7,7 @@
 // init 은 페이지 스크립트보다 먼저 실행할 코드(문자열)
 // setup 은 페이지를 열기 전에(같은 출처에서) 실행되고, steps 는 연 뒤 차례로 실행됨(각 단계 뒤 400ms 기다림)
 // 콘솔 오류·예외가 있으면 끝에 출력하고 종료 코드 1
+// steps 에 "@tab:N" 을 넣으면 실제 Tab 키를 N번 눌러 초점 이동과 초점 테두리를 점검
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -87,6 +88,19 @@ for (const shot of scenario.shots) {
   await evaluate('location.reload()').catch(() => {});
   await sleep(1200);
   for (const js of shot.steps || []) {
+    // "@tab:N" = 실제 키보드 Tab을 N번 누르며 초점이 간 곳과 초점 테두리가 보이는지 기록(12/3 접근성 점검)
+    const tab = /^@tab:(\d+)$/.exec(js);
+    if (tab) {
+      const seen = [];
+      for (let i = 0; i < Number(tab[1]); i++) {
+        for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        await sleep(60);
+        seen.push(await evaluate(`(()=>{const e=document.activeElement;if(!e||e===document.body)return null;const c=getComputedStyle(e);const ok=(c.outlineStyle!=='none'&&parseFloat(c.outlineWidth)>=2)||/rgb/.test(c.boxShadow);return (ok?'':'✗ ')+(e.getAttribute('aria-label')||e.textContent||e.id||e.tagName).trim().split(String.fromCharCode(10)).join(' ').slice(0,18)})()`));
+      }
+      const bad = seen.filter((x) => x && x.startsWith('✗'));
+      console.log(`  [${shot.name}] Tab ${seen.length}번: ${bad.length ? '초점 안 보임 ' + JSON.stringify([...new Set(bad)]) : '모두 초점 테두리 보임'} | ${seen.filter(Boolean).slice(0, 8).join(' → ')}`);
+      continue;
+    }
     const v = await evaluate(js);
     if (v !== undefined && v !== null) console.log(`  [${shot.name}] ${JSON.stringify(v)}`);
     await sleep(400);

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="teacher">
+  <button class="skip" type="button" onclick="document.getElementById('app').focus()">본문으로 바로 가기</button>
   <header class="topbar">
     <a class="brand" href="teacher.html">
       <span class="brand-name">English Review 5 · 교사</span>
@@ -16,7 +17,7 @@
     </a>
     <div class="who" id="who" hidden></div>
   </header>
-  <main id="app" class="page page-wide" aria-live="polite">
+  <main id="app" class="page page-wide" aria-live="polite" tabindex="-1">
     <p class="muted">불러오는 중…</p>
   </main>
   <div class="toast" id="toast" role="status" hidden></div>

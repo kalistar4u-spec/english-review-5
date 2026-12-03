@@ -98,7 +98,7 @@ export function renderResult(root, { title, results, saveFailed, onRetry, onBack
                 r.right ? h('span', { text: ` → ${r.right}` }) : null,
                 r.mine ? h('span', { class: 'mine', text: `내 답: ${r.mine}` }) : null,
               ))),
-          h('p', {}, h('a', { href: '#/notes', text: '오답 노트 전체 보기' })),
+          h('p', {}, h('a', { class: 'btn btn-line', href: '#/notes', text: '오답 노트 전체 보기' })),
         ]
       : h('div', { class: 'notice' }, h('p', { text: `${SKILL_NAMES[session.skill] || '활동'} 문제를 모두 맞혔어요. 다른 활동도 해 보세요.` })),
   );

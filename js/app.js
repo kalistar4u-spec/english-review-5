@@ -10,17 +10,17 @@
 //   #/fix/retry/7/write                  오답 노트 다시 풀기
 import { loadUnits, findUnit } from './data.js';
 import { canSpeak, canRecognize, stopSpeaking } from './speech.js';
-import { getStudent, saveStudent, myAttempts, addAttempt, summarize, getStage, setStage } from './store.js';
+import { getStudent, saveStudent, myAttempts, addAttempt, getStage, setStage, unsentRecords } from './store.js';
 import { STAGE_INFO, stageName } from './level.js';
-import { h, mount, toast } from './ui.js';
+import { h, mount, toast, stateBox } from './ui.js';
 import * as listen from './activities/listen.js';
 import * as read from './activities/read.js';
 import * as speakAct from './activities/speak.js';
 import * as write from './activities/write.js';
 import * as diagnose from './activities/diagnose.js';
 import * as remedial from './activities/remedial.js';
-import { dbReady, classExists, startAutoSync } from './db.js';
-import { beginActivity, track, todayPlan, wrongNotes, groupNotes, itemLabel, skillBars, SKILL_NAMES } from './feedback.js';
+import { dbReady, classExists, startAutoSync, sync } from './db.js';
+import { beginActivity, track, todayPlan, wrongNotes, groupNotes, itemLabel, skillBars, skillStats, SKILL_NAMES, SKILL_ORDER } from './feedback.js';
 
 const app = document.getElementById('app');
 const who = document.getElementById('who');
@@ -136,23 +136,39 @@ function viewEnter() {
   );
 }
 
-/* 단원 목록 */
+/* 단원 목록 (12/3): 단원마다 네 영역을 했는지·정답률을 한 줄에 보여 줌 */
+// 영역 한 칸: 안 함(점선, —) / 함(○ 정답률) / 50% 미만(△ 정답률, 황토)
+function skillSeg(k, s) {
+  const none = !s.total;
+  const low = !none && s.pct < 50;
+  return h('span', { class: 'seg' + (none ? ' none' : low ? ' low' : ' done') },
+    h('span', { class: 'seg-name', text: SKILL_NAMES[k] }),
+    none
+      ? h('span', { class: 'seg-val' }, h('span', { 'aria-hidden': 'true', text: '—' }), h('span', { class: 'sr-only', text: '안 함' }))
+      : h('span', { class: 'seg-val', text: `${low ? '△' : '○'} ${s.pct}%` }));
+}
+
 function viewUnits(units) {
   setTitle('단원 고르기');
   const mine = myAttempts();
   mount(app,
     todayBox(mine, units),
     h('h2', { class: 'units-h', text: '복습할 단원을 고르세요' }),
+    h('p', { class: 'units-key muted small' },
+      '영역 칸: ', h('strong', { text: '○' }), ' 했어요 · ', h('strong', { class: 'again-ink', text: '△' }), ' 50%보다 낮아요 · ', h('strong', { text: '—' }), ' 아직 안 했어요'),
     h('ul', { class: 'rows' },
       units.map((u) => {
-        const s = summarize(mine.filter((a) => a.unit === u.unit));
+        const st = skillStats(mine.filter((a) => a.unit === u.unit));
+        const done = SKILL_ORDER.filter((k) => st[k].total).length;
         return h('li', { 'data-unit': String(u.unit) },
           h('a', { class: 'row-link', href: `#/unit/${u.unit}` },
             h('span', { class: 'row-num', text: String(u.unit) }),
-            h('span', {},
+            h('span', { class: 'row-main' },
               h('span', { class: 'row-title en', lang: 'en', text: u.title }),
               h('span', { class: 'row-topic', text: `${u.unit}단원 · ${u.topic}` })),
-            h('span', { class: 'row-stat' + (s.total ? '' : ' empty'), text: s.total ? `${s.total}문제 중 ${s.right}개 맞힘` : '아직 안 했어요' }),
+            h('span', { class: 'row-count' + (done ? '' : ' empty') },
+              done === 4 ? h('strong', { text: '4영역 모두 했어요' }) : done ? `4영역 중 ${done}영역 했어요` : '아직 시작 전'),
+            h('span', { class: 'segs' }, SKILL_ORDER.map((k) => skillSeg(k, st[k]))),
           ));
       })),
   );
@@ -165,11 +181,12 @@ function todayBox(mine, units) {
     const u = plan.first;
     return h('section', { class: 'today' },
       h('h1', { text: '오늘 할 일' }),
-      h('div', { class: 'notice' },
-        h('p', {}, h('strong', { text: '아직 푼 문제가 없어요.' })),
-        h('p', { text: '문제를 풀면 여기에 영역별 정답률, 가장 약한 영역, 다시 풀 문제가 나타나요. 처음이면 단원에 들어가 진단 5문제로 내 단계를 정해 보세요.' })),
-      h('div', { class: 'btn-row' },
-        h('a', { class: 'btn', href: `#/unit/${u.unit}` }, `${u.unit}단원부터 시작하기`)));
+      stateBox({
+        title: '처음이네요. 7단원부터 시작해요',
+        text: '아직 푼 문제가 없어요. 문제를 풀면 여기에 영역별 정답률과 다시 풀 문제가 나타나요.',
+        steps: [`${u.unit}단원에 들어가요.`, '진단 5문제로 내 단계(기초·기본·도전)를 정해요.', '듣기부터 차례로 풀어요.'],
+        actions: [h('a', { class: 'btn', href: `#/unit/${u.unit}` }, `${u.unit}단원부터 시작하기`)],
+      }));
   }
   const { notes } = wrongNotes(mine, units);
   const todo = [];
@@ -227,17 +244,19 @@ function viewNotes(units) {
     h('p', { class: 'lead', text: '틀린 문제를 단원·영역별로 모았어요. "다시 풀기"로 맞히면 노트에서 빠져요. 어려우면 "보충 학습"으로 쉬운 문제와 힌트부터 풀어요.' }),
   ];
   if (!mine.some((a) => a.skill in SKILL_NAMES)) {
-    mount(app, head, h('div', { class: 'notice' },
-      h('p', {}, h('strong', { text: '아직 푼 문제가 없어요.' })),
-      h('p', { text: '단원을 골라 듣기·말하기·읽기·쓰기를 풀면 틀린 문제가 여기에 모여요.' })),
-    h('a', { class: 'btn', href: '#/units', text: '단원 고르기' }));
+    mount(app, head, stateBox({
+      title: '먼저 문제를 풀어 보세요',
+      text: '아직 푼 문제가 없어서 오답 노트가 비어 있어요. 문제를 풀다 틀리면 여기에 저절로 모여요.',
+      actions: [h('a', { class: 'btn', href: '#/unit/7/listen', text: '7단원 듣기부터 풀기' }), h('a', { class: 'btn btn-line', href: '#/units', text: '단원 고르기' })],
+    }));
     return;
   }
   if (!notes.length) {
-    mount(app, head, h('div', { class: 'notice' },
-      h('p', {}, h('strong', { text: '지금은 틀린 문제가 없어요.' })),
-      h('p', { text: fixed ? `다시 풀어서 고친 문제가 ${fixed}개 있어요. 잘했어요.` : '푼 문제를 모두 맞혔어요. 다른 단원도 해 보세요.' })),
-    h('a', { class: 'btn', href: '#/units', text: '단원 고르기' }));
+    mount(app, head, stateBox({
+      title: '다시 풀 문제가 없어요. 다음 단원으로 가요',
+      text: fixed ? `틀렸던 문제 ${fixed}개를 다시 풀어서 모두 고쳤어요. 잘했어요.` : '푼 문제를 모두 맞혔어요.',
+      actions: [h('a', { class: 'btn', href: '#/units', text: '안 한 영역 고르기' })],
+    }));
     return;
   }
   const groups = groupNotes(notes);
@@ -312,24 +331,44 @@ function viewUnit(unit) {
       : null,
     stageSection(unit),
     h('h2', { text: '무엇을 할까요?' }),
-    h('div', { class: 'skills' },
-      SKILLS.map((sk) => {
-        const s = summarize(mine.filter((a) => a.skill === sk.key));
-        let stat = s.total ? `${s.total}문제 중 ${s.right}개 맞힘` : '아직 안 했어요';
-        if (!sk.module) stat = '준비 중이에요';
-        else if (sk.key === 'listen' && !canSpeak()) stat = '이 브라우저는 소리가 나오지 않아 글자로 풀어요';
-        else if (sk.key === 'speak' && !canRecognize()) stat = `${stat} · 녹음해서 스스로 평가`;
-        return h('button', {
-          class: 'skill', type: 'button', disabled: !sk.module,
-          onclick: () => go(`#/unit/${unit.unit}/${sk.key}`),
-        },
-          h('span', { class: 'name', text: sk.name }),
-          h('span', { class: 'desc', text: sk.desc }),
-          h('span', { class: 'stat', text: stat }));
+    h('p', { class: 'muted skills-sum', text: skillSum(mine) }),
+    h('ul', { class: 'skills' },
+      SKILL_ORDER.map((key) => {
+        const sk = SKILLS.find((x) => x.key === key);
+        const s = skillStats(mine.filter((a) => a.skill === key))[key];
+        const none = !s.total;
+        const low = !none && s.pct < 50;
+        let note = null;
+        if (key === 'listen' && !canSpeak()) note = '이 브라우저는 소리가 나오지 않아 글자로 풀어요';
+        else if (key === 'speak' && !canRecognize()) note = '녹음해서 스스로 평가해요';
+        return h('li', {},
+          h('button', {
+            class: 'skill' + (none ? ' none' : low ? ' low' : ' done'), type: 'button', disabled: !sk.module,
+            onclick: () => go(`#/unit/${unit.unit}/${key}`),
+          },
+            h('span', { class: 'skill-main' },
+              h('span', { class: 'name', text: sk.name }),
+              h('span', { class: 'desc', text: sk.desc }),
+              note ? h('span', { class: 'stat', text: note }) : null),
+            h('span', { class: 'skill-prog' },
+              h('span', { class: 'skill-pct', text: none ? '아직 안 했어요' : `${low ? '△' : '○'} ${s.pct}%` }),
+              h('span', { class: 'sb-track', 'aria-hidden': 'true' },
+                none ? null : h('span', { class: 'sb-fill' + (low ? ' low' : ''), style: `width:${Math.max(s.pct, 3)}%` })),
+              none ? null : h('span', { class: 'skill-n', text: `${s.total}문제 중 ${s.right}개 맞힘` }))));
       })),
     unitNotes(unit),
     canRecognize() ? null : h('p', { class: 'muted', text: '이 브라우저는 음성 인식이 되지 않아요. 말하기는 녹음한 내 목소리와 원어민 소리를 번갈아 듣고 스스로 평가해요.' }),
   );
+}
+
+// 단원 화면: 네 영역 중 몇 영역을 했는지 한 줄
+function skillSum(mine) {
+  const st = skillStats(mine);
+  const done = SKILL_ORDER.filter((k) => st[k].total);
+  if (!done.length) return '듣기 → 말하기 → 읽기 → 쓰기 차례로 해 보세요. 아직 한 영역이 없어요.';
+  if (done.length === 4) return '네 영역을 모두 했어요. △ 표시가 있는 영역을 한 번 더 해 보세요.';
+  const left = SKILL_ORDER.filter((k) => !st[k].total).map((k) => SKILL_NAMES[k]).join(', ');
+  return `4영역 중 ${done.length}영역 했어요. 남은 영역: ${left}`;
 }
 
 // 단원 화면 아래: 이 단원에서 다시 풀 문제
@@ -393,11 +432,15 @@ function viewActivity(unit, units, key) {
 function viewError(err) {
   setTitle('오류');
   console.warn(err);
-  mount(app, 
-    h('h1', { text: '학습 내용을 불러오지 못했어요' }),
-    h('div', { class: 'notice notice-error' },
-      h('p', { text: '인터넷 연결을 확인하고 다시 시도해 주세요. 계속 안 되면 선생님께 알려 주세요.' })),
-    h('button', { class: 'btn', type: 'button', text: '다시 시도', onclick: () => render() }),
+  mount(app,
+    h('h1', { text: '인터넷 연결을 확인해 주세요' }),
+    stateBox({
+      tone: 'warn', role: 'alert',
+      title: '학습 내용을 불러오지 못했어요',
+      text: '지금까지 푼 기록은 이 기기에 그대로 있어요.',
+      steps: ['화면 오른쪽 아래 와이파이가 연결되어 있는지 봐요.', '아래 "다시 불러오기"를 눌러요.', '두세 번 해도 안 되면 선생님께 이 화면을 보여 드려요.'],
+      actions: [h('button', { class: 'btn', type: 'button', text: '다시 불러오기', onclick: () => render() })],
+    }),
   );
 }
 
@@ -405,6 +448,7 @@ async function render() {
   runCleanup();
   stopSpeaking();
   renderWho();
+  renderNet();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const student = getStudent();
 
@@ -439,6 +483,38 @@ async function render() {
   }
   window.scrollTo(0, 0);
 }
+
+/* 저장 상태 줄 (12/3): 인터넷이 끊기거나 기록을 못 보냈을 때 화면 위에 남아 있는 안내.
+   알림 띠(4초 뒤 사라짐) 대신 "계속 풀어도 된다"와 "지금 다시 보내기"를 보여 줌 */
+const net = document.getElementById('net');
+const netState = { offline: !navigator.onLine, left: 0, failed: false, missingClass: false };
+function renderNet() {
+  const { offline, failed, missingClass } = netState;
+  const left = unsentRecords().length;
+  if (!getStudent() || (!offline && !failed)) { net.hidden = true; return; }
+  net.hidden = false;
+  const title = offline ? '인터넷이 끊겼어요. 계속 풀어도 돼요' : missingClass ? '학급 코드를 확인해 주세요' : '기록을 아직 보내지 못했어요. 계속 풀어도 돼요';
+  const text = missingClass
+    ? `선생님 화면에 이 학급 코드가 없어요. 기록 ${left}개는 이 기기에 있어요. "번호 바꾸기"에서 학급 코드를 다시 적거나 선생님께 여쭤 보세요.`
+    : `푼 기록 ${left}개를 이 기기에 모아 두었어요. 인터넷이 연결되면 저절로 선생님께 보내요.`;
+  const btn = h('button', { class: 'btn btn-line', type: 'button', text: '지금 다시 보내기',
+    onclick: async (e) => { e.currentTarget.disabled = true; e.currentTarget.textContent = '보내는 중…'; await sync({ quiet: true }); } });
+  mount(net, h('div', { class: 'net-box' },
+    h('span', { class: 'net-mark', 'aria-hidden': 'true', text: '△' }),
+    h('div', { class: 'net-body' }, h('strong', { text: title }), h('p', { text })),
+    dbReady() && !missingClass && !offline ? btn : null));
+}
+window.addEventListener('offline', () => { netState.offline = true; renderNet(); });
+window.addEventListener('online', () => { netState.offline = false; renderNet(); });
+window.addEventListener('er5:sync', (e) => {
+  const d = e.detail || {};
+  const wasFailed = netState.failed;
+  netState.left = d.left || 0;
+  netState.failed = d.failed > 0;
+  netState.missingClass = !!d.missingClass;
+  if (wasFailed && !netState.failed && d.sent) toast(`모아 둔 기록 ${d.sent}개를 선생님께 보냈어요.`, 3500);
+  renderNet();
+});
 
 // 교사 가입·로그인 메일의 링크가 첫 화면으로 돌아오면(토큰이 주소 뒤에 붙어 옴) 교사 화면으로 넘김
 if (/(^|[#&])(access_token|error_description|error_code)=/.test(location.hash)) {
