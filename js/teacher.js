@@ -281,11 +281,25 @@ function sortedStudents(rows) {
   return [...nos].sort((a, b) => (pct.get(a) ?? 101) - (pct.get(b) ?? 101) || a - b);
 }
 
-function sortTools() {
+// 줄 순서 버튼 아래 한 줄: 지금 어떤 순서인지 글로 보여 줌(학생이 적거나 순서가 같아 표가 안 바뀌어도 눌린 것을 알게)
+function sortNote(rows) {
+  const nos = sortedStudents(rows);
+  if (nos.length <= 1) return `학생이 ${nos.length}명이라 순서를 바꿀 수 없어요. 학생이 2명 이상이면 순서가 바뀌어요.`;
+  if (state.sort !== 'low') return `번호순으로 보여요: ${nos.slice(0, 6).map((n) => `${n}번`).join(' → ')}${nos.length > 6 ? ' …' : ''}`;
+  const pct = (no) => stat(rows.filter((r) => r.student_no === no)).pct;
+  const list = nos.slice(0, 6).map((n) => `${n}번 ${pct(n) == null ? '기록 없음' : pct(n) + '%'}`).join(' → ');
+  const same = nos.every((n, i, a) => i === 0 || a[i - 1] < n);
+  return `전체 정답률이 낮은 학생부터 보여요: ${list}${nos.length > 6 ? ' …' : ''}${same ? ' (번호순과 같은 순서예요)' : ''}`;
+}
+
+function sortTools(rows) {
   const b = (key, text) => h('button', { class: 'btn btn-line sort-btn', type: 'button', 'aria-pressed': String(state.sort === key),
     onclick: () => { state.sort = key; renderDashboard(); document.querySelector(`.sort-btn[data-k="${key}"]`)?.focus(); }, 'data-k': key, text });
-  return h('div', { class: 'sort-row', role: 'group', 'aria-label': '학생 줄 순서' },
-    h('span', { class: 'sort-label', text: '줄 순서' }), b('no', '번호순'), b('low', '전체 정답률 낮은 순'));
+  return [
+    h('div', { class: 'sort-row', role: 'group', 'aria-label': '학생 줄 순서' },
+      h('span', { class: 'sort-label', text: '줄 순서' }), b('no', '번호순'), b('low', '전체 정답률 낮은 순')),
+    h('p', { class: 'sort-note', role: 'status', text: sortNote(rows) }),
+  ];
 }
 
 // 전체 정답률 50% 미만 학생을 한 줄로(번호순)
@@ -515,7 +529,7 @@ function renderDashboard() {
     h('p', { class: 'muted small', text: '칸의 큰 숫자는 정답률(%), 작은 숫자는 맞힌 수/푼 수예요. 진단·보충 학습 문제는 넣지 않았어요(학생 화면과 같은 기준). 번호를 누르면 그 학생의 학습 기록이 아래에 열려요. 표를 내려도 머리글(단원·영역)과 번호 칸은 그대로 보여요.' }),
     legend(),
     needHelp(rows),
-    sortTools(),
+    sortTools(rows),
     studentList(rows, sortedStudents(rows)),
     h('p', { class: 'muted small hm-mobile-note', text: '단원별 자세한 표는 아래에서 옆으로 밀어 보세요.' }),
     heatmap(rows),
