@@ -1,0 +1,11 @@
+{
+  "base": "http://127.0.0.1:5173/",
+  "out": "screenshots",
+  "shots": [
+    { "name": "22-read-order-STAGE", "width": 1280, "height": 800, "hash": "#/unit/8/read",
+      "setup": ["localStorage.clear(); localStorage.setItem('er5.student', JSON.stringify({classCode:'5A3K',studentNo:12}))"],
+      "steps": ["(async()=>{const w=()=>new Promise(r=>setTimeout(r,120));const b=t=>[...document.querySelectorAll('main button')].find(x=>!x.hidden&&!x.disabled&&x.textContent.trim()===t);for(let g=0;g<3&&!document.querySelector('.slots');g++){const c=document.querySelectorAll('.match .col');const L=[...c[0].querySelectorAll('.chip')],R=[...c[1].querySelectorAll('.chip')];L.forEach((x,i)=>{x.click();R[i].click();});b('확인하기').click();await w();b('다음 문제').click();await w();}const ch=[...document.querySelectorAll('.choices .choice')];ch[1].click();await w();ch[0].click();await w();b('확인하기').click();await w();return [...document.querySelectorAll('.slots .slot')].map(s=>s.className).join(' | ')})()"] },
+    { "name": "22-read-order-STAGE-mobile", "width": 390, "height": 844, "hash": "#/unit/8/read",
+      "steps": ["(async()=>{const w=()=>new Promise(r=>setTimeout(r,120));const b=t=>[...document.querySelectorAll('main button')].find(x=>!x.hidden&&!x.disabled&&x.textContent.trim()===t);for(let g=0;g<3&&!document.querySelector('.slots');g++){const c=document.querySelectorAll('.match .col');const L=[...c[0].querySelectorAll('.chip')],R=[...c[1].querySelectorAll('.chip')];L.forEach((x,i)=>{x.click();R[i].click();});b('확인하기').click();await w();b('다음 문제').click();await w();}const ch=[...document.querySelectorAll('.choices .choice')];ch[1].click();await w();ch[0].click();await w();b('확인하기').click();await w();document.querySelector('.slots').scrollIntoView();return [...document.querySelectorAll('.slots .slot')].map(s=>s.className).join(' | ')})()"] }
+  ]
+}

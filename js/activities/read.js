@@ -158,10 +158,9 @@ function orderStep(body, step, onChecked) {
     onclick: () => {
       checked = true;
       const correct = placed.every((t, i) => t === step.lines[i]);
-      [...slots.children].forEach((s, i) => s.classList.add(placed[i] === step.lines[i] ? 'is-right' : 'is-wrong'));
       if (!correct) slots.after(h('p', { class: 'fix', text: `바른 순서: ${step.lines.join(' → ')}` }));
       checkBtn.hidden = true;
-      paint();
+      paint(); // 확인한 뒤 칸마다 ○/△ 표시는 paint 안에서 (12/5: 예전에는 표시를 단 뒤 paint가 칸을 새로 그려 표시가 사라졌음)
       onChecked([{ step, correct, mine: placed.join(' / ') }]);
     },
   });
@@ -170,7 +169,8 @@ function orderStep(body, step, onChecked) {
     mount(slots, ...step.lines.map((_, i) => {
       const t = placed[i];
       return h('button', {
-        class: 'slot en' + (t ? ' filled' : ''), type: 'button', lang: 'en', disabled: checked || !t,
+        class: 'slot en' + (t ? ' filled' : '') + (checked ? (t === step.lines[i] ? ' is-right' : ' is-wrong') : ''),
+        type: 'button', lang: 'en', disabled: checked || !t,
         onclick: () => { placed.splice(i, 1); paint(); },
       }, h('span', { class: 'n', text: `${i + 1}` }), h('span', { text: t || '' }));
     }));

@@ -323,10 +323,11 @@ p { margin: 0 0 16px; }
 /* 순서 맞추기 */
 .slots { display: grid; gap: 10px; margin-bottom: 20px; }
 .slot {
-  display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; min-height: 64px; padding: 10px 14px;
   border: 2px dashed var(--gray-300); border-radius: var(--radius); background: var(--white); font-size: 22px;
 }
 .slot .n { flex: none; font-weight: 800; color: var(--teal); width: 28px; }
+.slot > span:not(.n) { flex: 1 1 auto; min-width: 0; } /* 12/5: 표시가 붙어 줄이 바뀌어도 문장은 왼쪽 정렬 */
 .slot.filled { border-style: solid; border-color: var(--teal); }
 .slot.is-wrong { border-color: var(--ochre); background: var(--ochre-soft); }
 .slot.is-right { background: var(--teal-soft); }
