@@ -2,7 +2,7 @@
 // 1) 단어·어구를 듣고 뜻 고르기  2) 질문을 듣고 알맞은 대답 고르기
 import { vocab, qaPairs, kindOf, slug, pickDistinct } from '../data.js';
 import { canSpeak, hasEnglishVoice, speak, stopSpeaking, voiceInfo } from '../speech.js';
-import { h, mount, shuffle, sample, progress, stateBox } from '../ui.js';
+import { h, mount, shuffle, sample, progress, markProgress, stateBox } from '../ui.js';
 import { renderResult } from './result.js';
 
 const MEANING_COUNT = 5;
@@ -95,6 +95,7 @@ export async function run(root, { unit, units, record, onBack }) {
       shown.hidden = false;
       if (!record({ unit: unit.unit, skill: 'listen', level: item.level, itemId: item.id, correct, answer: value })) saveFailed = true;
       results.push({ correct, label: item.say, right: item.answer, mine: correct ? '' : value });
+      markProgress(root, correct);
       mount(feedback, 
         h('div', { class: `feedback${correct ? '' : ' wrong'}` },
           h('strong', { text: correct ? '맞았어요.' : '아쉬워요. 다시 들어 보세요.' }),
@@ -117,9 +118,9 @@ export async function run(root, { unit, units, record, onBack }) {
     mount(root, 
       h('div', { class: 'act-head' },
         h('button', { class: 'link-btn back', type: 'button', onclick: () => { stopSpeaking(); onBack(); } }, h('span', { class: 'arrow', 'aria-hidden': 'true', text: '←' }), '그만하고 나가기'),
-        progress(index + 1, items.length, '듣기')[0],
+        progress(index + 1, items.length, '듣기', results.map((r) => r.correct))[0],
       ),
-      progress(index + 1, items.length, '듣기')[1],
+      progress(index + 1, items.length, '듣기', results.map((r) => r.correct))[1],
       h('p', { class: 'ask', text: isMeaning ? '잘 듣고 알맞은 뜻을 고르세요.' : '질문을 듣고 알맞은 대답을 고르세요.' }),
       speakable
         ? null

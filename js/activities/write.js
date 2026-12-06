@@ -7,7 +7,7 @@
 import { slug } from '../data.js';
 import { wordPool, sentencePool, sentencesAtLeast, stageName } from '../level.js';
 import { canSpeak, speak, stopSpeaking } from '../speech.js';
-import { h, mount, shuffle, sample, progress } from '../ui.js';
+import { h, mount, shuffle, sample, progress, markProgress } from '../ui.js';
 import { renderResult } from './result.js';
 
 const isLetter = (c) => /[A-Za-z]/.test(c);
@@ -198,6 +198,7 @@ export function run(root, ctx) {
       checkBtn.hidden = true;
       if (!record({ unit: unit.unit, skill: 'write', itemId: item.id, correct: r.correct, answer: r.mine })) saveFailed = true;
       results.push({ correct: r.correct, label: item.en, right: spell && item.ko ? item.ko : '', mine: r.correct ? '' : r.mine });
+      markProgress(root, r.correct);
       mount(feedback, h('div', { class: `feedback${r.correct ? '' : ' wrong'}` },
         h('strong', { text: r.correct ? '맞았어요.' : '아쉬워요. 바른 답을 보고 소리 내어 읽어 보세요.' }),
         r.correct ? null : h('span', {}, '바른 답: ', h('span', { class: 'en', lang: 'en', text: item.en }))));
@@ -207,7 +208,7 @@ export function run(root, ctx) {
     };
 
     const playable = speakable && (spell || stage !== 'challenge');
-    const [ptext, pbar] = progress(index + 1, items.length, '쓰기');
+    const [ptext, pbar] = progress(index + 1, items.length, '쓰기', results.map((r) => r.correct));
     mount(root,
       h('div', { class: 'act-head' },
         h('button', { class: 'link-btn back', type: 'button', onclick: () => { stopSpeaking(); onBack(); } }, h('span', { class: 'arrow', 'aria-hidden': 'true', text: '←' }), '그만하고 나가기'),

@@ -1,6 +1,6 @@
 // 활동을 마쳤을 때 보이는 결과 화면 (요구사항 4: 스스로 피드백과 보충 학습)
 // 점수 → 스스로 평가(알아요/조금/어려워요) → 잘한 점·더 연습할 점 → 보충 학습 버튼 → 영역별 정답률 막대 → 다시 볼 것
-import { h, mount, toast } from '../ui.js';
+import { h, mount, toast, progress } from '../ui.js';
 import { myAttempts, saveReflection, getStage, setStage } from '../store.js';
 import { takeSession, skillStats, advise, skillBars, adviceBlock, SKILL_NAMES } from '../feedback.js';
 import { setPending } from './remedial.js';
@@ -40,6 +40,17 @@ function selfCheck(session, right, total) {
     reply);
 }
 
+// 점수 아래 칭찬 한 줄 (12/5): "3 / 8 맞혔어요" 숫자만 있던 것을 점수대에 맞는 구체적인 말로.
+//   낮은 점수도 탓하지 않고 다음에 할 일(보충 학습·천천히 듣기)을 함께 말함
+export function praise(right, total) {
+  const pct = total ? right / total : 0;
+  if (right === total) return { head: '모두 맞혔어요!', tail: '한 단계 높여 보거나 다음 단원에 도전해 봐요.' };
+  if (pct >= 0.8) return { head: '아주 잘했어요.', tail: `${total - right}개만 더 익히면 다 알게 돼요. 아래 "다시 볼 것"을 소리 내어 읽어 봐요.` };
+  if (pct >= 0.5) return { head: pct > 0.5 ? '절반 넘게 맞혔어요.' : '절반을 맞혔어요.', tail: '보충 학습으로 헷갈린 표현을 쉬운 문제부터 다시 익혀 봐요.' };
+  if (right > 0) return { head: `${right}개를 맞혔어요.`, tail: '틀린 것은 보충 학습에서 힌트가 있는 쉬운 문제부터 다시 해 봐요.' };
+  return { head: '처음은 누구나 어려워요.', tail: '보충 학습에서 힌트를 보며 한 문제씩 다시 해 봐요.' };
+}
+
 // results: [{ correct, label, right, mine }]
 export function renderResult(root, { title, results, saveFailed, onRetry, onBack }) {
   const session = takeSession();
@@ -67,6 +78,10 @@ export function renderResult(root, { title, results, saveFailed, onRetry, onBack
     h('h1', { text: `${title} 끝` }),
     h('p', { class: 'score' },
       h('span', { class: 'big', text: String(right) }), ` / ${results.length} 맞혔어요`),
+    (() => { const p = praise(right, results.length);
+      return h('p', { class: 'praise' }, h('strong', { text: p.head }), ' ', h('span', { text: p.tail })); })(),
+    // 문제마다 ○/△ 칸 (활동 중 진행 칸과 같은 모양)
+    progress(results.length, results.length, '', results.map((r) => r.correct))[1],
     saveFailed
       ? h('div', { class: 'notice notice-error' },
           h('p', { text: '기록을 이 기기에 저장하지 못했어요. 브라우저의 저장 공간이 꽉 찼거나 시크릿 창일 수 있어요. 오답 노트와 보충 학습에 이번 문제가 빠질 수 있어요. 선생님께 알려 주세요.' }))

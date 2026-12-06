@@ -1,7 +1,7 @@
 // 읽기 활동 (units.json의 핵심 표현만 사용)
 // 1) 질문과 알맞은 대답 연결  2) 단어·어구와 뜻 연결  3) 문답 두 문장 순서 맞추기
 import { vocab, qaPairs, kindOf, slug, pickDistinct } from '../data.js';
-import { h, mount, shuffle, sample, progress } from '../ui.js';
+import { h, mount, shuffle, sample, progress, markProgress } from '../ui.js';
 import { stopSpeaking } from '../speech.js';
 import { renderResult } from './result.js';
 
@@ -193,6 +193,7 @@ function orderStep(body, step, onChecked) {
 export function run(root, { unit, units, record, onBack }) {
   const steps = buildSteps(unit, units);
   const results = [];
+  const stepMarks = []; // 단계(문제 화면)마다 모두 맞았는지 — 진행 칸 표시용
   let saveFailed = false;
   let index = 0;
 
@@ -207,7 +208,7 @@ export function run(root, { unit, units, record, onBack }) {
 
   const showStep = () => {
     const step = steps[index];
-    const [ptext, pbar] = progress(index + 1, steps.length, '읽기');
+    const [ptext, pbar] = progress(index + 1, steps.length, '읽기', stepMarks);
     const body = h('div');
     const feedback = h('div', { 'aria-live': 'polite' });
     const nextBtn = h('button', {
@@ -227,6 +228,8 @@ export function run(root, { unit, units, record, onBack }) {
           : { correct: r.correct, label: r.step.lines.join(' → '), right: '', mine: r.correct ? '' : r.mine });
       }
       const all = right === list.length;
+      stepMarks.push(all);
+      markProgress(root, all);
       mount(feedback, h('div', { class: `feedback${all ? '' : ' wrong'}` },
         h('strong', { text: all ? '모두 맞았어요.' : `${list.length}개 중 ${right}개 맞았어요.` }),
         all ? null : h('span', { text: '"△ 다시" 표시가 붙은 곳을 다시 읽어 보세요.' })));

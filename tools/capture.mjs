@@ -22,7 +22,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const edge = spawn(EDGE, [
   '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
   '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required',
-  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, 'about:blank',
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+  // base 가 file:// 이면(로컬 서버 없이) 모듈·units.json 을 읽을 수 있게 파일 접근 허용 (12/5)
+  ...(String(scenario.base).startsWith('file:') ? ['--allow-file-access-from-files'] : []),
+  'about:blank',
 ], { stdio: 'ignore' });
 
 async function wsUrl() {

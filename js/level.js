@@ -24,9 +24,11 @@ export function recommendStage(right, total = 5) {
 export function wordPool(unit, stage) {
   const words = (unit.words || []).filter((w) => w.en && w.ko).map((w) => ({ ...w, kind: 'word', level: w.level || 'basic' }));
   const phrases = (unit.phrases || []).filter((w) => w.en && w.ko).map((w) => ({ ...w, kind: 'phrase', level: w.level || 'basic' }));
-  if (stage === 'basic') return words.filter((w) => w.level === 'basic');
-  if (stage === 'challenge') return [...phrases, ...words];
-  return [...words, ...phrases];
+  // 같은 영어가 단어와 어구에 모두 있으면(예: 9단원 pants, 11단원 math) 한 번만 (12/5: 쓰기에서 같은 철자 문제가 두 번 나오던 것)
+  const once = (list) => { const seen = new Set(); return list.filter((w) => (seen.has(w.en) ? false : seen.add(w.en))); };
+  if (stage === 'basic') return once(words.filter((w) => w.level === 'basic'));
+  if (stage === 'challenge') return once([...phrases, ...words]);
+  return once([...words, ...phrases]);
 }
 
 // 문장 (대답 문장과 언어 형식). 기초는 basic 태그(의사소통 기능 대답)만

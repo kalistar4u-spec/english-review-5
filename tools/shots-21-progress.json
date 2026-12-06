@@ -1,0 +1,15 @@
+{
+  "base": "http://127.0.0.1:5173/",
+  "out": "screenshots",
+  "shots": [
+    { "name": "21-progress-STAGE-listen", "width": 1280, "height": 800, "hash": "#/unit/9/listen",
+      "setup": ["localStorage.clear(); localStorage.setItem('er5.student', JSON.stringify({classCode:'5A3K',studentNo:12}))"],
+      "steps": ["(async()=>{await new Promise(r=>setTimeout(r,1500));const w=()=>new Promise(r=>setTimeout(r,80));for(let i=0;i<3;i++){const c=[...document.querySelectorAll('.choice')];(i===1?c.find(b=>b.dataset.value!==c[0].dataset.value):c[0]).click();await w();[...document.querySelectorAll('.btn')].find(b=>!b.hidden&&/다음 문제/.test(b.textContent)).click();await w();}return document.querySelector('.progress-text').textContent})()"] },
+    { "name": "21-progress-STAGE-listen-mobile", "width": 390, "height": 844, "hash": "#/unit/9/listen",
+      "steps": ["(async()=>{await new Promise(r=>setTimeout(r,1500));const w=()=>new Promise(r=>setTimeout(r,80));for(let i=0;i<4;i++){document.querySelectorAll('.choice')[i%2].click();await w();[...document.querySelectorAll('.btn')].find(b=>!b.hidden&&/다음 문제/.test(b.textContent)).click();await w();}return document.querySelector('.progress-text').textContent})()"] },
+    { "name": "21-progress-STAGE-result", "width": 1280, "height": 800, "hash": "#/unit/11/listen", "fullPage": true,
+      "steps": ["(async()=>{await new Promise(r=>setTimeout(r,1500));const w=()=>new Promise(r=>setTimeout(r,60));for(let i=0;i<8;i++){document.querySelectorAll('.choice')[i%3].click();await w();[...document.querySelectorAll('.btn')].find(b=>!b.hidden&&/다음 문제|결과 보기/.test(b.textContent)).click();await w();}return document.querySelector('.score').textContent})()"] },
+    { "name": "21-progress-STAGE-result-mobile", "width": 390, "height": 844, "hash": "#/unit/11/listen",
+      "steps": ["(async()=>{await new Promise(r=>setTimeout(r,1500));const w=()=>new Promise(r=>setTimeout(r,60));for(let i=0;i<8;i++){document.querySelectorAll('.choice')[i%3].click();await w();[...document.querySelectorAll('.btn')].find(b=>!b.hidden&&/다음 문제|결과 보기/.test(b.textContent)).click();await w();}return document.querySelector('.score').textContent})()"] }
+  ]
+}

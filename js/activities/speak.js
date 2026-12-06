@@ -83,6 +83,7 @@ export function run(root, ctx) {
   const speakable = canSpeak();
   let mode = pickMode();
   const results = [];
+  const marks = []; // 진행 칸: 맞음 true / 다시 false / 건너뜀 null
   let saveFailed = false;
   let index = 0;
 
@@ -132,7 +133,7 @@ export function run(root, ctx) {
     });
     const skipBtn = h('button', {
       class: 'link-btn', type: 'button', text: '이 문제 건너뛰기',
-      onclick: () => { index += 1; index < items.length ? showItem() : finish(); },
+      onclick: () => { marks.push(null); index += 1; index < items.length ? showItem() : finish(); },
     });
 
     const save = () => {
@@ -140,11 +141,13 @@ export function run(root, ctx) {
         const correct = best.ratio >= (stage === 'basic' ? 0.7 : 0.8);
         if (!record({ unit: unit.unit, skill: 'speak', itemId: item.id, correct, answer: best.heard })) saveFailed = true;
         results.push({ correct, label: item.en, right: '', mine: correct ? '' : `들린 말: ${best.heard}` });
+        marks.push(correct);
       } else if (rating) {
         const correct = rating === 'good';
         const label = RATINGS.find((r) => r.key === rating).label;
         if (!record({ unit: unit.unit, skill: 'speak', itemId: item.id, correct, answer: '', selfRating: rating })) saveFailed = true;
         results.push({ correct, label: item.en, right: '', mine: correct ? '' : `스스로 평가: ${label}` });
+        marks.push(correct);
       }
     };
 
@@ -313,7 +316,7 @@ export function run(root, ctx) {
       }
     };
 
-    const [ptext, pbar] = progress(index + 1, items.length, '말하기');
+    const [ptext, pbar] = progress(index + 1, items.length, '말하기', marks);
     mount(root,
       h('div', { class: 'act-head' },
         h('button', { class: 'link-btn back', type: 'button', onclick: () => { cleanup(); onBack(); } }, h('span', { class: 'arrow', 'aria-hidden': 'true', text: '←' }), '그만하고 나가기'),

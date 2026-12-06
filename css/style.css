@@ -233,6 +233,14 @@ p { margin: 0 0 16px; }
 .progress-text { font-size: 18px; color: var(--gray-700); font-variant-numeric: tabular-nums; }
 .bar { height: 8px; background: var(--gray-200); border-radius: 4px; overflow: hidden; margin-bottom: 28px; }
 .bar > span { display: block; height: 100%; background: var(--teal); transition: width .25s; }
+/* 진행 칸 (12/5): 문제마다 칸 하나. 푼 칸은 ○(청록)/△(황토) 글자와 색을 함께, 지금 칸은 굵은 테두리 */
+.steps-bar { display: flex; gap: 6px; margin-bottom: 28px; }
+.step-cell { flex: 1 1 0; min-width: 0; height: 28px; display: flex; align-items: center; justify-content: center;
+  border-radius: 4px; background: var(--gray-200); font-size: 17px; font-weight: 800; line-height: 1; }
+.step-cell.is-ok { background: var(--teal); color: var(--white); }
+.step-cell.is-no { background: var(--ochre-soft); color: var(--ochre-ink); box-shadow: inset 0 0 0 2px var(--ochre); }
+.step-cell.is-skip { background: var(--gray-200); color: var(--gray-500); }
+.step-cell.is-now { background: var(--white); box-shadow: inset 0 0 0 3px var(--teal); }
 .ask { font-size: 24px; font-weight: 700; margin-bottom: 16px; }
 
 .play-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
@@ -326,6 +334,11 @@ p { margin: 0 0 16px; }
 /* 결과 */
 .score { font-size: 28px; font-weight: 800; margin: 8px 0 20px; }
 .score .big { color: var(--teal); font-size: 44px; }
+.score { margin-bottom: 8px; }
+/* 칭찬 한 줄 (12/5): 왼쪽 청록 띠, 굵은 앞말 + 다음 할 일 */
+.praise { margin: 0 0 16px; padding: 10px 0 10px 16px; border-left: 6px solid var(--teal); font-size: 21px; line-height: 1.5; }
+.praise strong { color: var(--teal-dark); }
+.score + .praise + .steps-bar { margin-bottom: 32px; }
 .review { list-style: none; padding: 0; margin: 0; border-top: 2px solid var(--gray-200); }
 .review li { position: relative; padding: 12px 4px 12px 36px; border-bottom: 2px solid var(--gray-200); }
 .review li::before { content: "△"; position: absolute; left: 6px; top: 14px; color: var(--ochre); font-weight: 800; }
