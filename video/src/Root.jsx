@@ -4,6 +4,7 @@ import { C, FPS, fontsReady } from './theme.js';
 import { COMPARES } from './data.js';
 import { AiDefault, Compare, Feedback, Intro, LEN, Outro, Verify } from './scenes.jsx';
 import { Trailer, TRAILER_TOTAL } from './trailer.jsx';
+import { Voice } from './voice.jsx';
 
 // 장면 순서: 앱 소개 → AI 기본값 → 전/후 비교 5번 → PDF 검수 → 피드백 기능 → 마무리
 const PLAN = [
@@ -27,6 +28,7 @@ const Process = () => {
         const s = (
           <Sequence key={p.key} from={from} durationInFrames={p.len} name={p.key}>
             {p.el}
+            <Voice video="process" scene={p.key} />
           </Sequence>
         );
         from += p.len;

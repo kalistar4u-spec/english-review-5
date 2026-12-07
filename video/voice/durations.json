@@ -1,0 +1,20 @@
+{
+  "p01-intro": 9.98,
+  "p02-ai": 12.62,
+  "p03-cmp1": 16.7,
+  "p04-cmp2": 16.78,
+  "p05-cmp3": 16.92,
+  "p06-cmp4": 16.44,
+  "p07-cmp5": 15.24,
+  "p08-verify": 14.95,
+  "p09-feedback-student": 9.26,
+  "p10-feedback-teacher": 7.99,
+  "p11-outro": 8.57,
+  "t01-hook": 4.34,
+  "t02-good": 3.58,
+  "t03-skills": 7.08,
+  "t04-level": 5.3,
+  "t05-fix": 6.84,
+  "t06-teacher": 5.64,
+  "t07-end": 4.18
+}

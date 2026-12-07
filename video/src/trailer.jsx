@@ -2,6 +2,7 @@ import React from 'react';
 import { AbsoluteFill, Img, Sequence, interpolate, staticFile, useCurrentFrame } from 'remotion';
 import { C, sec } from './theme.js';
 import { Appear, FadeOut, Page, Shot } from './parts.jsx';
+import { Voice } from './voice.jsx';
 
 // 1분 이내 트레일러: 누가 쓰는 앱인지·무엇이 좋은지를 앞 5초 안에 보여 주고
 // → 네 영역 → 수준별 단계 → 오답 노트·보충 학습 → 교사 대시보드 → 배포 주소로 끝냄
@@ -305,6 +306,7 @@ export const Trailer = () => {
         const s = (
           <Sequence key={p.key} from={from} durationInFrames={p.len} name={p.key}>
             <Comp total={p.len} />
+            <Voice video="trailer" scene={p.key} />
           </Sequence>
         );
         from += p.len;
