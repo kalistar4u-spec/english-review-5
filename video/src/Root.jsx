@@ -3,6 +3,7 @@ import { Composition, Sequence, AbsoluteFill, continueRender, delayRender } from
 import { C, FPS, fontsReady } from './theme.js';
 import { COMPARES } from './data.js';
 import { AiDefault, Compare, Feedback, Intro, LEN, Outro, Verify } from './scenes.jsx';
+import { Trailer, TRAILER_TOTAL } from './trailer.jsx';
 
 // 장면 순서: 앱 소개 → AI 기본값 → 전/후 비교 5번 → PDF 검수 → 피드백 기능 → 마무리
 const PLAN = [
@@ -36,5 +37,8 @@ const Process = () => {
 };
 
 export const RemotionRoot = () => (
-  <Composition id="Process" component={Process} durationInFrames={TOTAL} fps={FPS} width={1920} height={1080} />
+  <>
+    <Composition id="Process" component={Process} durationInFrames={TOTAL} fps={FPS} width={1920} height={1080} />
+    <Composition id="Trailer" component={Trailer} durationInFrames={TRAILER_TOTAL} fps={FPS} width={1920} height={1080} />
+  </>
 );

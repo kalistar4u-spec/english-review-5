@@ -16,4 +16,13 @@ export const SHOTS = [
   '18-teacher-after-teacher.png',
   '16-mobile-after-teacher-mobile.png',
   '15-progress-after-units.png',
+  // 트레일러(12/8): 최신 앱 화면
+  '23-trailer-listen.png',
+  '23-trailer-speak.png',
+  '23-trailer-read.png',
+  '23-trailer-write.png',
+  '23-trailer-recommend.png',
+  '23-trailer-result.png',
+  '23-trailer-notes.png',
+  '23-trailer-fix.png',
 ];

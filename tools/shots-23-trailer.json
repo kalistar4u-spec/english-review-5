@@ -1,0 +1,111 @@
+{
+ "base": "file:///C:/Users/User/Desktop/%ED%81%B4%EB%A1%9C%EB%93%9C%20%EC%9E%91%EC%97%85%EB%AC%BC/%EC%A0%84%EC%A3%BC%EA%B5%90%EB%8C%80%EC%9B%90%20%EA%B8%B0%EB%A7%90%EA%B3%BC%EC%A0%9C/english-review-5/",
+ "out": "screenshots",
+ "shots": [
+  {
+   "name": "23-trailer-listen",
+   "width": 1280,
+   "height": 800,
+   "hash": "#/unit/9/listen",
+   "setup": [
+    "localStorage.clear(); localStorage.setItem('er5.student', JSON.stringify({classCode:'5A3K',studentNo:3}))"
+   ],
+   "steps": [
+    "(async()=>{await new Promise(r=>setTimeout(r,1500));const w=()=>new Promise(r=>setTimeout(r,80));for(let i=0;i<3;i++){const c=[...document.querySelectorAll('.choice')];(i===1?c.find(b=>b.dataset.value!==c[0].dataset.value):c[0]).click();await w();[...document.querySelectorAll('.btn')].find(b=>!b.hidden&&/다음 문제|결과 보기/.test(b.textContent)).click();await w();}return document.querySelector('.progress-text').textContent})()",
+    "(async()=>{await new Promise(r=>setTimeout(r,700));const s=document.createElement('style');s.textContent='#toast,#net{display:none!important}';document.head.appendChild(s);return 'ok'})()"
+   ]
+  },
+  {
+   "name": "23-trailer-speak",
+   "width": 1280,
+   "height": 800,
+   "hash": "#/unit/7/speak",
+   "init": "window.SpeechRecognition=undefined;window.webkitSpeechRecognition=class{start(){setTimeout(()=>{const t=document.querySelector('.say-target').textContent.trim().split(/\\s+/);if(t.length>2)t.splice(1,1,'swim');this.onresult&&this.onresult({results:[[{transcript:t.join(' ')}]]});this.onend&&this.onend();},400)}abort(){}stop(){}};",
+   "setup": [
+    "localStorage.clear(); localStorage.setItem('er5.student', JSON.stringify({classCode:'5A3K',studentNo:3}))"
+   ],
+   "steps": [
+    "(async()=>{await new Promise(r=>setTimeout(r,800));document.querySelector('.btn-mic').click();await new Promise(r=>setTimeout(r,900));return document.querySelector('.feedback').textContent})()",
+    "(async()=>{await new Promise(r=>setTimeout(r,700));const s=document.createElement('style');s.textContent='#toast,#net{display:none!important}';document.head.appendChild(s);return 'ok'})()"
+   ]
+  },
+  {
+   "name": "23-trailer-read",
+   "width": 1280,
+   "height": 800,
+   "hash": "#/unit/10/read",
+   "setup": [
+    "localStorage.clear(); localStorage.setItem('er5.student', JSON.stringify({classCode:'5A3K',studentNo:3}))"
+   ],
+   "steps": [
+    "new Promise(r=>setTimeout(()=>r('ok'),1200))",
+    "(async()=>{await new Promise(r=>setTimeout(r,700));const s=document.createElement('style');s.textContent='#toast,#net{display:none!important}';document.head.appendChild(s);return 'ok'})()"
+   ]
+  },
+  {
+   "name": "23-trailer-write",
+   "width": 1280,
+   "height": 800,
+   "hash": "#/unit/11/write",
+   "setup": [
+    "localStorage.clear(); localStorage.setItem('er5.student', JSON.stringify({classCode:'5A3K',studentNo:3}))"
+   ],
+   "steps": [
+    "new Promise(r=>setTimeout(()=>r('ok'),1200))",
+    "(async()=>{await new Promise(r=>setTimeout(r,700));const s=document.createElement('style');s.textContent='#toast,#net{display:none!important}';document.head.appendChild(s);return 'ok'})()"
+   ]
+  },
+  {
+   "name": "23-trailer-recommend",
+   "width": 1280,
+   "height": 800,
+   "hash": "#/unit/8/diagnose",
+   "setup": [
+    "localStorage.clear(); localStorage.setItem('er5.student', JSON.stringify({classCode:'5A3K',studentNo:3}))"
+   ],
+   "steps": [
+    "(async()=>{await new Promise(r=>setTimeout(r,800));const w=()=>new Promise(r=>setTimeout(r,150));for(let i=0;i<4;i++){const ans=[...document.querySelectorAll('.choice[data-value]')];ans[Math.min(i%2,ans.length-1)].click();await w();[...document.querySelectorAll('.btn')].find(b=>!b.hidden&&/다음 문제/.test(b.textContent)).click();await w();}while(document.querySelector('.card-pool .wcard')){document.querySelector('.card-pool .wcard').click();await w();}[...document.querySelectorAll('.btn')].find(b=>!b.hidden&&/확인하기/.test(b.textContent)).click();await w();[...document.querySelectorAll('.btn')].find(b=>!b.hidden&&/추천 단계 보기/.test(b.textContent)).click();await w();window.scrollTo(0,0);return document.querySelector('.score').textContent+' → '+document.querySelector('.rec-name').textContent})()",
+    "(async()=>{await new Promise(r=>setTimeout(r,700));const s=document.createElement('style');s.textContent='#toast,#net{display:none!important}';document.head.appendChild(s);return 'ok'})()"
+   ]
+  },
+  {
+   "name": "23-trailer-result",
+   "width": 1280,
+   "height": 800,
+   "hash": "#/unit/11/listen",
+   "setup": [
+    "localStorage.clear(); localStorage.setItem('er5.student', JSON.stringify({classCode:'5A3K',studentNo:3}))"
+   ],
+   "steps": [
+    "(async()=>{await new Promise(r=>setTimeout(r,1500));const w=()=>new Promise(r=>setTimeout(r,60));for(let i=0;i<8;i++){document.querySelectorAll('.choice')[i%3].click();await w();[...document.querySelectorAll('.btn')].find(b=>!b.hidden&&/다음 문제|결과 보기/.test(b.textContent)).click();await w();}window.scrollTo(0,0);return document.querySelector('.score').textContent})()",
+    "(async()=>{await new Promise(r=>setTimeout(r,700));const s=document.createElement('style');s.textContent='#toast,#net{display:none!important}';document.head.appendChild(s);return 'ok'})()"
+   ]
+  },
+  {
+   "name": "23-trailer-notes",
+   "width": 1280,
+   "height": 800,
+   "hash": "#/notes",
+   "setup": [
+    "fetch('tools/seed-feedback.json').then(r=>r.json()).then(j=>{localStorage.clear();localStorage.setItem('er5.student',JSON.stringify(j.student));localStorage.setItem('er5.attempts',JSON.stringify(j.attempts));localStorage.setItem('er5.stages',JSON.stringify(j.stages));})"
+   ],
+   "steps": [
+    "new Promise(r=>setTimeout(()=>r('ok'),1200))",
+    "(async()=>{await new Promise(r=>setTimeout(r,700));const s=document.createElement('style');s.textContent='#toast,#net{display:none!important}';document.head.appendChild(s);return 'ok'})()"
+   ]
+  },
+  {
+   "name": "23-trailer-fix",
+   "width": 1280,
+   "height": 800,
+   "hash": "#/fix/easy/7/write",
+   "setup": [
+    "fetch('tools/seed-feedback.json').then(r=>r.json()).then(j=>{localStorage.clear();localStorage.setItem('er5.student',JSON.stringify(j.student));localStorage.setItem('er5.attempts',JSON.stringify(j.attempts));localStorage.setItem('er5.stages',JSON.stringify(j.stages));})"
+   ],
+   "steps": [
+    "new Promise(r=>setTimeout(()=>r('ok'),1200))",
+    "(async()=>{await new Promise(r=>setTimeout(r,700));const s=document.createElement('style');s.textContent='#toast,#net{display:none!important}';document.head.appendChild(s);return 'ok'})()"
+   ]
+  }
+ ]
+}

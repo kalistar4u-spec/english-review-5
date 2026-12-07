@@ -7,7 +7,8 @@
     "assets": "node scripts/copy-assets.mjs",
     "studio": "npm run assets && remotion studio src/index.js",
     "still": "npm run assets && remotion still src/index.js",
-    "render": "npm run assets && remotion render src/index.js Process out/process.mp4"
+    "render": "npm run assets && remotion render src/index.js Process out/process.mp4",
+    "render:trailer": "npm run assets && remotion render src/index.js Trailer out/trailer.mp4"
   },
   "dependencies": {
     "@remotion/cli": "4.0.545",
